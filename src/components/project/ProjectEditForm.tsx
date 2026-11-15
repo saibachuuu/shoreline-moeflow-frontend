@@ -86,6 +86,19 @@ export const ProjectEditForm: FC<ProjectEditFormProps> = ({ className, readOnly 
       <Form
         form={form}
         onFinish={handleFinish}
+        onFinishFailed={({ errorFields }) => {
+          // antd 默认不滚动到出错字段，隐藏字段上的错误用户也看不到，
+          // 结果就是「点保存完全没反应」。这里补上提示与定位。
+          const first = errorFields[0];
+          const text = first?.errors?.[0];
+          if (text) message.error(text);
+          if (first?.name) {
+            form.scrollToField(first.name, {
+              behavior: 'smooth',
+              block: 'center',
+            });
+          }
+        }}
         initialValues={{ intro: '' }}
         hideRequiredMark
         onValuesChange={(values) => {
@@ -143,25 +156,26 @@ export const ProjectEditForm: FC<ProjectEditFormProps> = ({ className, readOnly 
             disabled={readOnly || !can(currentProject, PROJECT_PERMISSION.CHANGE)}
           />
         </FormItem>
-        <FormItem
-          style={{
-            display: isAllowApply ? 'flex' : 'none',
-          }}
-          name="applicationCheckType"
-          label={formatMessage({ id: 'site.applicationCheckTypeLabel' })}
-          rules={[
-            {
-              required: true,
-              message: formatMessage({ id: 'form.selectRequired' }),
-            },
-          ]}
-        >
-          <TypeRadioGroup
-            typeName="applicationCheckType"
-            groupType="project"
-            disabled={readOnly || !can(currentProject, PROJECT_PERMISSION.CHANGE)}
-          />
-        </FormItem>
+        {/* 「不允许申请」时后端不需要检查方式，隐藏着还留着必填规则会让
+            保存按钮静默失败（错误挂在看不见的字段上）。 */}
+        {isAllowApply && (
+          <FormItem
+            name="applicationCheckType"
+            label={formatMessage({ id: 'site.applicationCheckTypeLabel' })}
+            rules={[
+              {
+                required: true,
+                message: formatMessage({ id: 'form.selectRequired' }),
+              },
+            ]}
+          >
+            <TypeRadioGroup
+              typeName="applicationCheckType"
+              groupType="project"
+              disabled={readOnly || !can(currentProject, PROJECT_PERMISSION.CHANGE)}
+            />
+          </FormItem>
+        )}
         <FormItem
           name="staffListPage"
           label={formatMessage({ id: 'site.staffListPageLabel' })}

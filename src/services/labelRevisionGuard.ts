@@ -18,7 +18,18 @@ export function installLabelRevisionGuard(client: AxiosInstance) {
         (config.method || 'get').toLowerCase(),
       )
     ) {
-      config.headers.set('X-Label-Revision', revisions.get(projectId));
+      const revision = revisions.get(projectId) as string;
+      // axios merges the config before the interceptors run, and the merged
+      // headers are a plain object in some versions. Calling .set() on it
+      // throws "config.headers.set is not a function", which aborts the
+      // request before it is sent and leaves the caller with a silent
+      // failure. Support both shapes.
+      const headers = config.headers as any;
+      if (headers && typeof headers.set === 'function') {
+        headers.set('X-Label-Revision', revision);
+      } else if (headers) {
+        headers['X-Label-Revision'] = revision;
+      }
     }
     return config;
   });
