@@ -75,6 +75,24 @@ export const cardActiveEffect = () => {
     border: 1px solid ${style.primaryColorLighter} !important;
   `;
 };
+/** 细滚动条（容器内滚动的页面用，保持和项目页的 List 一致） */
+export const thinScrollbar = () => {
+  return css`
+    scrollbar-width: thin;
+    scrollbar-color: ${style.borderColorLight} transparent;
+    &::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: ${style.borderColorLight};
+      border-radius: 4px;
+    }
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  `;
+};
 /** 列表元素样式 */
 export const listItemStyle = () => {
   return css`

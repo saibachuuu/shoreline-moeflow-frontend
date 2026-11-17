@@ -44,6 +44,7 @@ import {
 } from './api';
 import { formatBytes } from '@/utils/size';
 import style from '@/style';
+import { thinScrollbar } from '@/utils/style';
 import { TransferProgress } from './TransferProgress';
 
 /** 与后端 TransferStatus 对应，仅用于上色。 */
@@ -353,7 +354,17 @@ export const StoragePoolPage: React.FC = () => {
   return (
     <div
       css={css`
+        /* 与项目页一致：整页不滚，滚动发生在这个容器内，避免把
+           Dashboard 的侧栏一起拖走。 */
+        flex: auto;
+        height: 100%;
+        width: 100%;
+        min-height: 0;
+        box-sizing: border-box;
+        overflow-y: auto;
+        overflow-x: hidden;
         padding: 24px;
+        ${thinScrollbar()};
       `}
     >
       <Row gutter={16}>
