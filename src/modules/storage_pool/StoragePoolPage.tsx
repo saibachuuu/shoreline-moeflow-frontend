@@ -43,6 +43,7 @@ import {
   updateSource,
 } from './api';
 import { formatBytes } from '@/utils/size';
+import style from '@/style';
 import { TransferProgress } from './TransferProgress';
 
 /** 与后端 TransferStatus 对应，仅用于上色。 */
@@ -392,7 +393,7 @@ export const StoragePoolPage: React.FC = () => {
         extra={
           <span
             css={css`
-              color: #8c8c8c;
+              color: ${style.textColorSecondary};
               font-size: 12px;
             `}
           >
@@ -421,7 +422,7 @@ export const StoragePoolPage: React.FC = () => {
             />
             <div
               css={css`
-                color: #8c8c8c;
+                color: ${style.textColorSecondary};
                 font-size: 12px;
                 margin-top: 6px;
               `}
@@ -442,7 +443,7 @@ export const StoragePoolPage: React.FC = () => {
               </div>
               <div
                 css={css`
-                  color: #8c8c8c;
+                  color: ${style.textColorSecondary};
                 `}
               >
                 {settings?.lastScanResult ||
@@ -471,7 +472,7 @@ export const StoragePoolPage: React.FC = () => {
 
         <div
           css={css`
-            border-top: 1px solid #f0f0f0;
+            border-top: 1px solid ${style.borderColorLight};
             margin-top: 16px;
             padding-top: 12px;
             display: flex;
@@ -492,7 +493,7 @@ export const StoragePoolPage: React.FC = () => {
           />
           <span
             css={css`
-              color: #8c8c8c;
+              color: ${style.textColorSecondary};
               font-size: 12px;
               margin-left: 12px;
             `}
@@ -512,7 +513,7 @@ export const StoragePoolPage: React.FC = () => {
         extra={
           <span
             css={css`
-              color: #8c8c8c;
+              color: ${style.textColorSecondary};
               font-size: 12px;
             `}
           >
@@ -600,7 +601,7 @@ export const StoragePoolPage: React.FC = () => {
         </Row>
         <div
           css={css`
-            color: #8c8c8c;
+            color: ${style.textColorSecondary};
             font-size: 12px;
             margin-top: 12px;
           `}
@@ -656,7 +657,7 @@ export const StoragePoolPage: React.FC = () => {
             <div
               css={css`
                 font-size: 12px;
-                color: #8c8c8c;
+                color: ${style.textColorSecondary};
                 margin-bottom: 6px;
               `}
             >
@@ -676,7 +677,7 @@ export const StoragePoolPage: React.FC = () => {
                   {item.name || fm({ id: 'storagePool.defaultStorage' })}
                   <span
                     css={css`
-                      color: #8c8c8c;
+                      color: ${style.textColorSecondary};
                       margin-left: 6px;
                     `}
                   >
@@ -691,7 +692,7 @@ export const StoragePoolPage: React.FC = () => {
             <div
               css={css`
                 font-size: 12px;
-                color: #8c8c8c;
+                color: ${style.textColorSecondary};
                 margin-bottom: 6px;
               `}
             >
@@ -724,7 +725,7 @@ export const StoragePoolPage: React.FC = () => {
         </Row>
         <div
           css={css`
-            color: #8c8c8c;
+            color: ${style.textColorSecondary};
             font-size: 12px;
             margin-top: 12px;
           `}
@@ -1025,9 +1026,12 @@ export const StoragePoolPage: React.FC = () => {
           {subPathLocked && (
             <div
               css={css`
-                color: #cf1322;
+                color: ${style.errorColor};
                 margin: -12px 0 12px;
                 font-size: 12px;
+                [data-theme='dark'] & {
+                  color: #ff7875;
+                }
               `}
             >
               {fm({ id: 'storagePool.subPathLockedReason' })}

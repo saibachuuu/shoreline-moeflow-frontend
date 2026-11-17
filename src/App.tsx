@@ -206,6 +206,9 @@ const App: React.FC = () => {
             background-color: #1f1f24;
             border-color: #2e2e34;
           }
+          [data-theme='dark'] .ant-modal-footer {
+            border-top-color: #2e2e34;
+          }
           [data-theme='dark'] .ant-modal-title,
           [data-theme='dark'] .ant-modal-body {
             color: rgba(255, 255, 255, 0.85);
@@ -232,8 +235,21 @@ const App: React.FC = () => {
           [data-theme='dark'] .ant-menu-item-selected {
             background-color: #2a2a30 !important;
           }
-          [data-theme='dark'] .ant-popover-arrow {
+          /* popover / Popconfirm：antd 4.24 的箭头颜色走 CSS 变量，
+             只改 border-color 已无效，白箭头会浮在深色卡片上。 */
+          [data-theme='dark'] .ant-popover-arrow,
+          [data-theme='dark'] .ant-popover-arrow-content {
+            --antd-arrow-background-color: #1f1f24;
             border-color: #1f1f24;
+          }
+          [data-theme='dark'] .ant-popover-title,
+          [data-theme='dark'] .ant-popover-inner-content,
+          [data-theme='dark'] .ant-popover-message,
+          [data-theme='dark'] .ant-popover-message-title {
+            color: rgba(255, 255, 255, 0.85);
+          }
+          [data-theme='dark'] .ant-popover-message > .anticon {
+            color: #e8b339;
           }
           [data-theme='dark'] input,
           [data-theme='dark'] textarea,
@@ -308,6 +324,56 @@ const App: React.FC = () => {
             border-color: #383840 !important;
             color: rgba(255, 255, 255, 0.85) !important;
           }
+          /* 数字输入框：外层白底 + 右侧步进器白条 + addon #fafafa 三处都要压掉 */
+          [data-theme='dark'] .ant-input-number,
+          [data-theme='dark'] .ant-input-number-group-addon {
+            background-color: #1f1f24 !important;
+            border-color: #383840 !important;
+            color: rgba(255, 255, 255, 0.85) !important;
+          }
+          [data-theme='dark'] .ant-input-number-input {
+            color: rgba(255, 255, 255, 0.85);
+          }
+          [data-theme='dark'] .ant-input-number-handler-wrap {
+            background-color: #26262a;
+            border-left-color: #383840;
+          }
+          [data-theme='dark'] .ant-input-number-handler {
+            border-color: #383840;
+            color: rgba(255, 255, 255, 0.45);
+          }
+          [data-theme='dark'] .ant-input-number-handler:hover {
+            color: var(--primary-color);
+          }
+          /* 禁用态：antd 统一给 #f5f5f5 浅灰底，深色下会亮成一块 */
+          [data-theme='dark'] .ant-input[disabled],
+          [data-theme='dark'] .ant-input-number-disabled,
+          [data-theme='dark']
+            .ant-select-disabled.ant-select:not(.ant-select-customize-input)
+            .ant-select-selector {
+            background-color: #26262a !important;
+            border-color: #383840 !important;
+            color: rgba(255, 255, 255, 0.35) !important;
+          }
+          [data-theme='dark']
+            .ant-input-number-disabled
+            .ant-input-number-input {
+            color: rgba(255, 255, 255, 0.35);
+          }
+          [data-theme='dark'] .ant-select-selection-placeholder {
+            color: rgba(255, 255, 255, 0.35);
+          }
+          [data-theme='dark'] .ant-select-disabled .ant-select-selection-item {
+            color: rgba(255, 255, 255, 0.35);
+          }
+          /* 表头排序器图标默认 rgba(0,0,0,.29) */
+          [data-theme='dark'] .ant-table-column-sorter {
+            color: rgba(255, 255, 255, 0.35);
+          }
+          [data-theme='dark'] .ant-table-column-sorter-up.active,
+          [data-theme='dark'] .ant-table-column-sorter-down.active {
+            color: var(--primary-color);
+          }
           [data-theme='dark'] .ant-select-selector,
           [data-theme='dark'] .ant-select-selection {
             background-color: #1f1f24 !important;
@@ -370,6 +436,19 @@ const App: React.FC = () => {
             border-color: #383840;
             color: rgba(255, 255, 255, 0.85);
           }
+          /* antd 的 hover/focus 是白底浅蓝字，暗黑下必须一起压掉 */
+          [data-theme='dark'] .ant-btn:hover,
+          [data-theme='dark'] .ant-btn:focus {
+            background-color: #2e2e34;
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+          }
+          [data-theme='dark'] .ant-btn-primary:hover,
+          [data-theme='dark'] .ant-btn-primary:focus {
+            background-color: #ff8f9c;
+            border-color: #ff8f9c;
+            color: #fff;
+          }
           [data-theme='dark'] .ant-btn-primary {
             background-color: var(--primary-color);
             border-color: var(--primary-color);
@@ -391,6 +470,38 @@ const App: React.FC = () => {
             background-color: #26262a;
             border-color: #d32029;
             color: #ffa39e;
+          }
+          /* 链接/文字按钮不应带上实心按钮的深色底与描边 */
+          [data-theme='dark'] .ant-btn-link,
+          [data-theme='dark'] .ant-btn-text {
+            background-color: transparent;
+            border-color: transparent;
+            box-shadow: none;
+            color: var(--primary-color);
+          }
+          [data-theme='dark'] .ant-btn-link:hover,
+          [data-theme='dark'] .ant-btn-link:focus,
+          [data-theme='dark'] .ant-btn-text:hover,
+          [data-theme='dark'] .ant-btn-text:focus {
+            background-color: transparent;
+            border-color: transparent;
+            color: #ff8f9c;
+          }
+          [data-theme='dark'] .ant-btn-link[disabled],
+          [data-theme='dark'] .ant-btn-text[disabled] {
+            background-color: transparent !important;
+            border-color: transparent !important;
+            color: rgba(255, 255, 255, 0.25) !important;
+          }
+          /* Switch：未选中轨道是 rgba(0,0,0,.25)，在深色卡片上几乎看不见 */
+          [data-theme='dark'] .ant-switch {
+            background-color: rgba(255, 255, 255, 0.25);
+          }
+          [data-theme='dark'] .ant-switch-checked {
+            background-color: var(--primary-color);
+          }
+          [data-theme='dark'] .ant-switch-handle::before {
+            background-color: #f0f0f3;
           }
           [data-theme='dark'] .ant-radio-button-wrapper {
             background-color: #26262a;
@@ -437,6 +548,65 @@ const App: React.FC = () => {
           [data-theme='dark'] .ant-table-tbody > tr.ant-table-row:hover > td {
             background-color: #2a2a30;
           }
+          /* 空表格占位行：antd 给了白底 hover 与 #bfbfbf 文案 */
+          [data-theme='dark'] .ant-table-tbody > tr.ant-table-placeholder,
+          [data-theme='dark']
+            .ant-table-tbody
+            > tr.ant-table-placeholder:hover
+            > td,
+          [data-theme='dark'] .ant-table-tbody > tr.ant-table-placeholder > td {
+            background-color: #1f1f24 !important;
+          }
+          [data-theme='dark']
+            .ant-table-empty
+            .ant-table-tbody
+            > tr.ant-table-placeholder {
+            color: rgba(255, 255, 255, 0.35);
+          }
+          [data-theme='dark'] .ant-table-row-expand-icon {
+            background-color: #26262a;
+            border-color: #383840;
+            color: rgba(255, 255, 255, 0.85);
+          }
+          /* Statistic：标题与数值都是硬编码的黑色 */
+          [data-theme='dark'] .ant-statistic,
+          [data-theme='dark'] .ant-statistic-content {
+            color: rgba(255, 255, 255, 0.85);
+          }
+          [data-theme='dark'] .ant-statistic-title {
+            color: rgba(255, 255, 255, 0.45);
+          }
+          /* Progress：轨道 #f5f5f5、数字 rgba(0,0,0,.85) */
+          [data-theme='dark'] .ant-progress-inner {
+            background-color: #2e2e38;
+          }
+          [data-theme='dark'] .ant-progress-text {
+            color: rgba(255, 255, 255, 0.85);
+          }
+          [data-theme='dark']
+            .ant-progress-status-exception
+            .ant-progress-text {
+            color: #ff7875;
+          }
+          [data-theme='dark'] .ant-progress-status-success .ant-progress-text {
+            color: #73d13d;
+          }
+          /* Tabs：导航下沿分隔线、tab 文字 */
+          [data-theme='dark'] .ant-tabs-top > .ant-tabs-nav::before,
+          [data-theme='dark'] .ant-tabs-bottom > .ant-tabs-nav::before,
+          [data-theme='dark'] .ant-tabs-top > div > .ant-tabs-nav::before,
+          [data-theme='dark'] .ant-tabs-bottom > div > .ant-tabs-nav::before {
+            border-bottom-color: #2e2e34;
+          }
+          [data-theme='dark'] .ant-tabs-tab-btn {
+            color: rgba(255, 255, 255, 0.65);
+          }
+          [data-theme='dark'] .ant-tabs-tab:hover .ant-tabs-tab-btn {
+            color: rgba(255, 255, 255, 0.85);
+          }
+          [data-theme='dark'] .ant-tabs-ink-bar {
+            background: var(--primary-color);
+          }
           [data-theme='dark'] .ant-tabs-nav,
           [data-theme='dark'] .ant-tabs-tab {
             color: rgba(255, 255, 255, 0.65);
@@ -451,6 +621,33 @@ const App: React.FC = () => {
           }
           [data-theme='dark'] .ant-empty-description {
             color: rgba(255, 255, 255, 0.45);
+          }
+          /* 空态插画是浅灰 SVG，暗黑下调暗一档，别像一块白贴纸 */
+          [data-theme='dark'] .ant-empty-img-simple-ellipse {
+            fill: #26262a;
+          }
+          [data-theme='dark'] .ant-empty-img-simple-g {
+            stroke: #383840;
+          }
+          [data-theme='dark'] .ant-empty-img-simple-path {
+            fill: #1f1f24;
+          }
+          [data-theme='dark'] .ant-empty-img-default-ellipse {
+            fill: #26262a;
+            fill-opacity: 0.6;
+          }
+          [data-theme='dark'] .ant-empty-img-default-path-1 {
+            fill: #4b4b57;
+          }
+          [data-theme='dark'] .ant-empty-img-default-path-3 {
+            fill: #26262a;
+          }
+          [data-theme='dark'] .ant-empty-img-default-path-4,
+          [data-theme='dark'] .ant-empty-img-default-path-5 {
+            fill: #383840;
+          }
+          [data-theme='dark'] .ant-empty-img-default-g {
+            fill: #1f1f24;
           }
           [data-theme='dark'] .ant-drawer-content {
             background-color: #1f1f24;
@@ -685,6 +882,61 @@ const App: React.FC = () => {
             background-color: #111d2c !important;
             border-color: #153450 !important;
             color: #69c0ff !important;
+          }
+          /* 存储池的迁移状态标签全部走预设色，浅底深字在深色表里过于跳。
+             这里按 antd 4 的 tag 预设色补一轮暗色底/亮色字。 */
+          [data-theme='dark'] .ant-tag-green,
+          [data-theme='dark'] .ant-tag-success {
+            background-color: #162312 !important;
+            border-color: #274916 !important;
+            color: #73d13d !important;
+          }
+          [data-theme='dark'] .ant-tag-lime {
+            background-color: #1c2510 !important;
+            border-color: #3b4d16 !important;
+            color: #bae637 !important;
+          }
+          [data-theme='dark'] .ant-tag-gold,
+          [data-theme='dark'] .ant-tag-yellow {
+            background-color: #2b2111 !important;
+            border-color: #594214 !important;
+            color: #fadb14 !important;
+          }
+          [data-theme='dark'] .ant-tag-processing,
+          [data-theme='dark'] .ant-tag-cyan {
+            background-color: #112123 !important;
+            border-color: #144848 !important;
+            color: #5cdbd3 !important;
+          }
+          [data-theme='dark'] .ant-tag-geekblue,
+          [data-theme='dark'] .ant-tag-purple {
+            background-color: #1a1a2b !important;
+            border-color: #2b2b52 !important;
+            color: #adc6ff !important;
+          }
+          [data-theme='dark'] .ant-tag-magenta,
+          [data-theme='dark'] .ant-tag-pink {
+            background-color: #291321 !important;
+            border-color: #551c3b !important;
+            color: #ff85c0 !important;
+          }
+          [data-theme='dark'] .ant-tag-red,
+          [data-theme='dark'] .ant-tag-volcano,
+          [data-theme='dark'] .ant-tag-error {
+            background-color: #2a1215 !important;
+            border-color: #58181c !important;
+            color: #ff7875 !important;
+          }
+          [data-theme='dark'] .ant-tag-warning {
+            background-color: #2b2111 !important;
+            border-color: #594214 !important;
+            color: #ffc069 !important;
+          }
+          [data-theme='dark'] .ant-tag-default,
+          [data-theme='dark'] .ant-tag:not([class*='ant-tag-']) {
+            background-color: #26262a !important;
+            border-color: #383840 !important;
+            color: rgba(255, 255, 255, 0.85) !important;
           }
 
           /* == 手机版 == */

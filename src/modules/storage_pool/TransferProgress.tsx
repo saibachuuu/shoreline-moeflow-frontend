@@ -1,7 +1,9 @@
+import { css } from '@emotion/core';
 import { Progress } from 'antd';
 import { useIntl } from 'react-intl';
 import { TransferRecord } from './api';
 import { formatBytes } from '@/utils/size';
+import style from '@/style';
 
 export const TransferProgress = ({ record }: { record: TransferRecord }) => {
   const { formatMessage: fm } = useIntl();
@@ -25,7 +27,13 @@ export const TransferProgress = ({ record }: { record: TransferRecord }) => {
           `${record.processedObjects ?? record.copiedObjects}/${record.totalObjects}`
         }
       />
-      <div style={{ fontSize: 12, color: '#8c8c8c', lineHeight: '18px' }}>
+      <div
+        css={css`
+          font-size: 12px;
+          color: ${style.textColorSecondary};
+          line-height: 18px;
+        `}
+      >
         {formatBytes(record.copiedBytes) || '0 B'} /{' '}
         {formatBytes(record.totalBytes) || '0 B'}
         {!!record.skippedObjects && (
