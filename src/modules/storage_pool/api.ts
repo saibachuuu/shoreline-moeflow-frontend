@@ -23,11 +23,19 @@ export interface StorageSource {
   /** 形如 AKIA...1234 */
   accessKeyId: string;
   publicDomain: string;
+  /** 反向代理：开启后媒体 URL 走本站 /api/v1/media/...，域名恒与主站一致 */
+  proxy: boolean;
   remark: string;
   inactiveDays: number;
   maxObjectsPerRun: number;
   /** 已有项目迁入；为真时禁止改 subPath */
   hasData: boolean;
+  /** 站点默认存储（由后端环境变量合成，永远置顶） */
+  isDefault: boolean;
+  /** 配置来自环境变量，所有字段只读 */
+  fromEnv: boolean;
+  editable: boolean;
+  deletable: boolean;
   createTime: string;
   updateTime: string;
 }
@@ -43,6 +51,7 @@ export interface StorageSourceInput {
   accessKeyId?: string;
   secretAccessKey?: string;
   publicDomain?: string;
+  proxy?: boolean;
   remark?: string;
   inactiveDays?: number;
   maxObjectsPerRun?: number;

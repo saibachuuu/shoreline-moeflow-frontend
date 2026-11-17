@@ -119,9 +119,10 @@ export const ProjectStorageMove: FC<ProjectStorageMoveProps> = ({
   const storageSourceId = currentProject?.storageSourceId || null;
   const locked = !!currentProject?.storagePoolLocked;
   const currentSource = sources.find((s) => s.id === storageSourceId) || null;
-  // 目标下拉：默认存储 + 启用的来源，但去掉当前所在（原地踏步后端会拒）。
+  // 目标下拉：默认存储 + 启用的来源，但去掉当前所在（原地踏步后端会拒），
+  // 以及后端合成的「默认存储」虚拟项——它用 DEFAULT_TARGET 单独表示。
   const enabledSources = sources.filter(
-    (s) => s.enabled && s.id !== storageSourceId,
+    (s) => s.enabled && s.id !== storageSourceId && !s.isDefault,
   );
 
   const handleMove = async () => {

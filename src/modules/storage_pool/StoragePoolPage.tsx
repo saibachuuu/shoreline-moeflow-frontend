@@ -1,5 +1,6 @@
 import { css } from '@emotion/core';
 import {
+  Alert,
   Button,
   Card,
   Col,
@@ -171,6 +172,7 @@ export const StoragePoolPage: React.FC = () => {
       region: 'auto',
       addressingStyle: 'path',
       verifySsl: true,
+      proxy: false,
       inactiveDays: 90,
       maxObjectsPerRun: 2000,
       enabled: true,
@@ -189,6 +191,7 @@ export const StoragePoolPage: React.FC = () => {
       addressingStyle: source.addressingStyle,
       verifySsl: source.verifySsl,
       publicDomain: source.publicDomain,
+      proxy: source.proxy,
       remark: source.remark,
       inactiveDays: source.inactiveDays,
       maxObjectsPerRun: source.maxObjectsPerRun,
@@ -350,6 +353,15 @@ export const StoragePoolPage: React.FC = () => {
     value ? dayjs(value).format('YYYY-MM-DD HH:mm') : '—';
 
   const subPathLocked = Boolean(editing?.hasData);
+  // 来自环境变量的来源整表只读：改值不会写回，重启后会被覆盖，干脆禁用。
+  const formLocked = Boolean(editing?.fromEnv);
+  // 默认存储由后端合成并置顶；再按 editable 排序，保证即使后端分页
+  // 顺序变化也不会把它挤到中间。
+  const sortSources = (rows: StorageSource[]) =>
+    [...rows].sort((a, b) => {
+      if (a.isDefault !== b.isDefault) return a.isDefault ? -1 : 1;
+      return 0;
+    });
 
   return (
     <div
@@ -769,10 +781,29 @@ export const StoragePoolPage: React.FC = () => {
               rowKey="id"
               size="small"
               loading={loading}
-              dataSource={sources}
+              dataSource={sortSources(sources)}
               pagination={false}
               columns={[
-                { title: fm({ id: 'storagePool.name' }), dataIndex: 'name' },
+                {
+                  title: fm({ id: 'storagePool.name' }),
+                  dataIndex: 'name',
+                  render: (value: string, record: StorageSource) =>
+                    record.isDefault ? (
+                      <>
+                        {value}
+                        <Tag
+                          color="blue"
+                          css={css`
+                            margin-left: 8px;
+                          `}
+                        >
+                          {fm({ id: 'storagePool.defaultStorageTag' })}
+                        </Tag>
+                      </>
+                    ) : (
+                      value
+                    ),
+                },
                 {
                   title: 'Endpoint',
                   dataIndex: 'endpoint',
@@ -792,6 +823,16 @@ export const StoragePoolPage: React.FC = () => {
                   dataIndex: 'accessKeyId',
                 },
                 {
+                  title: fm({ id: 'storagePool.proxy' }),
+                  dataIndex: 'proxy',
+                  render: (value: boolean) =>
+                    value ? (
+                      <Tag color="green">{fm({ id: 'storagePool.yes' })}</Tag>
+                    ) : (
+                      '—'
+                    ),
+                },
+                {
                   title: fm({ id: 'storagePool.hasData' }),
                   dataIndex: 'hasData',
                   render: (value: boolean) =>
@@ -808,6 +849,7 @@ export const StoragePoolPage: React.FC = () => {
                     <Switch
                       size="small"
                       checked={value}
+                      disabled={record.editable === false}
                       loading={togglingSourceId === record.id}
                       onChange={(checked) =>
                         handleToggleEnabled(record, checked)
@@ -835,20 +877,24 @@ export const StoragePoolPage: React.FC = () => {
                       >
                         {fm({ id: 'storagePool.edit' })}
                       </Button>
-                      <Popconfirm
-                        title={fm({ id: 'storagePool.deleteConfirm' })}
-                        onConfirm={() => handleDelete(record)}
-                      >
-                        <Button
-                          size="small"
-                          danger
-                          css={css`
-                            margin-left: 8px;
-                          `}
+                      {/* 默认存储与来自环境变量的来源都由部署配置决定，删除按钮
+                          直接不渲染，避免点开才被后端 409 拒绝。 */}
+                      {record.deletable !== false && (
+                        <Popconfirm
+                          title={fm({ id: 'storagePool.deleteConfirm' })}
+                          onConfirm={() => handleDelete(record)}
                         >
-                          {fm({ id: 'storagePool.delete' })}
-                        </Button>
-                      </Popconfirm>
+                          <Button
+                            size="small"
+                            danger
+                            css={css`
+                              margin-left: 8px;
+                            `}
+                          >
+                            {fm({ id: 'storagePool.delete' })}
+                          </Button>
+                        </Popconfirm>
+                      )}
                     </>
                   ),
                 },
@@ -987,12 +1033,46 @@ export const StoragePoolPage: React.FC = () => {
             : fm({ id: 'storagePool.addSource' })
         }
         confirmLoading={saving}
-        onOk={submit}
+        onOk={formLocked ? () => setModalOpen(false) : submit}
+        okText={
+          formLocked
+            ? fm({ id: 'storagePool.close' })
+            : fm({ id: 'storagePool.confirm' })
+        }
+        cancelButtonProps={
+          formLocked ? { style: { display: 'none' } } : undefined
+        }
         onCancel={() => setModalOpen(false)}
         destroyOnClose
         width={640}
       >
-        <Form form={form} layout="vertical">
+        {formLocked && (
+          <Alert
+            type="info"
+            showIcon
+            css={css`
+              margin-bottom: 16px;
+            `}
+            message={fm({ id: 'storagePool.envLockedTitle' })}
+            description={fm({ id: 'storagePool.envLockedContent' })}
+          />
+        )}
+        <Form
+          form={form}
+          layout="vertical"
+          disabled={formLocked}
+          css={
+            formLocked
+              ? css`
+                  /* antd 4 的 Form disabled 只透传给部分控件，这里再补一层，
+                     让未选中态的文本也明显变灰。 */
+                  .ant-form-item-label > label {
+                    opacity: 0.45;
+                  }
+                `
+              : undefined
+          }
+        >
           <Form.Item
             name="name"
             label={fm({ id: 'storagePool.name' })}
@@ -1103,6 +1183,15 @@ export const StoragePoolPage: React.FC = () => {
             tooltip={fm({ id: 'storagePool.publicDomainTip' })}
           >
             <Input placeholder="https://cdn.example.com/" />
+          </Form.Item>
+          <Form.Item
+            name="proxy"
+            label={fm({ id: 'storagePool.proxy' })}
+            valuePropName="checked"
+            tooltip={fm({ id: 'storagePool.proxyTip' })}
+            extra={fm({ id: 'storagePool.proxyExtra' })}
+          >
+            <Switch />
           </Form.Item>
           <Row gutter={16}>
             <Col span={12}>

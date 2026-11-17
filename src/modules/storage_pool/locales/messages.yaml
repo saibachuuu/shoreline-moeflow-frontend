@@ -61,6 +61,15 @@ storagePool.publicDomain:
 storagePool.publicDomainTip:
   zhCn: 填了就走这个域名直链；留空则生成 S3 预签名 URL
   en: When set, files are served from this domain; otherwise signed S3 URLs are used
+storagePool.proxy:
+  zhCn: 反向代理
+  en: Reverse proxy
+storagePool.proxyTip:
+  zhCn: 开启后媒体链接始终使用本站域名，由后端回源到该存储
+  en: Serve media through this site's domain and let the backend fetch from the source
+storagePool.proxyExtra:
+  zhCn: 浏览器只会看到本站地址（/api/v1/media/…），不会暴露存储源域名或预签名参数
+  en: Browsers only see this site's own address (/api/v1/media/…); the bucket domain and signed parameters stay hidden
 storagePool.inactiveDays:
   zhCn: 冷数据天数
   en: Inactive Days
@@ -215,6 +224,9 @@ storagePool.confirm:
 storagePool.cancel:
   zhCn: 取消
   en: Cancel
+storagePool.close:
+  zhCn: 关闭
+  en: Close
 
 storagePool.quota:
   zhCn: 运行配额
@@ -267,6 +279,15 @@ storagePool.usageNote:
 storagePool.defaultStorage:
   zhCn: 默认存储
   en: Default storage
+storagePool.defaultStorageTag:
+  zhCn: 默认
+  en: Default
+storagePool.envLockedTitle:
+  zhCn: 该存储源由环境变量配置
+  en: This source is configured by environment variables
+storagePool.envLockedContent:
+  zhCn: 它的地址、凭据与域名来自部署时的 STORAGE_* 变量，界面上无法修改。需要调整请改动部署配置并重启后端。
+  en: Its endpoint, credentials and domain come from the deployment's STORAGE_* variables and cannot be edited here. Change the deployment configuration and restart the backend instead.
 storagePool.breakdownOrigin:
   zhCn: 原图
   en: Images
