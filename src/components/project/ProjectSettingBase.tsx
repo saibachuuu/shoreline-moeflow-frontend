@@ -54,6 +54,9 @@ export const ProjectSettingBase: FC<ProjectSettingBaseProps> = ({
     (state: AppState) => state.project.currentProject,
   ) as Project;
   const userID = useSelector((state: AppState) => state.user.id);
+  const isSiteAdmin = useSelector(
+    (state: AppState) => state.user.admin === true,
+  );
   const [permissionsVisible, setPermissionsVisible] = useState(false);
   const status = normalizeProjectStatus(currentProject.status);
   const reportError = (error: any) => {
@@ -311,8 +314,8 @@ export const ProjectSettingBase: FC<ProjectSettingBaseProps> = ({
             </ContentItem>
           )}
       </Content>
-      {/* 存储搬迁：仅站长可见，非站长时组件内部直接返回 null。 */}
-      <ProjectStorageMove projectId={currentProject.id} />
+      {/* 存储搬迁：仅站长可见，非站长时不挂载组件以避免任何渲染或请求。 */}
+      {isSiteAdmin && <ProjectStorageMove projectId={currentProject.id} />}
     </div>
   );
 };

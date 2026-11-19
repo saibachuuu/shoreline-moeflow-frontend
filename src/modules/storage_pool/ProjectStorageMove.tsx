@@ -46,7 +46,7 @@ export const ProjectStorageMove: FC<ProjectStorageMoveProps> = ({
 }) => {
   const { formatMessage: fm } = useIntl();
   const dispatch = useDispatch();
-  const isAdmin = useSelector((state: AppState) => state.user.admin);
+  const isAdmin = useSelector((state: AppState) => state.user.admin === true);
   const currentProject = useSelector(
     (state: AppState) => state.project.currentProject,
   ) as Project | null;
@@ -103,14 +103,14 @@ export const ProjectStorageMove: FC<ProjectStorageMoveProps> = ({
   // 有进行中的任务时轮询进度；跑完了停掉，不空转。
   const hasActive = transfers.some((t) => ACTIVE_STATUS.includes(t.status));
   useEffect(() => {
-    if (!hasActive) {
+    if (!isAdmin || !hasActive) {
       return;
     }
     const timer = window.setInterval(() => {
       reload();
     }, 10000);
     return () => window.clearInterval(timer);
-  }, [hasActive, reload]);
+  }, [isAdmin, hasActive, reload]);
 
   if (!isAdmin) {
     return null;
