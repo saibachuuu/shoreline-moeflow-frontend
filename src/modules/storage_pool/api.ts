@@ -108,6 +108,8 @@ export interface StoragePoolSetting {
   runMaxObjects: number;
   /** 单轮最多启动几个项目的迁移 */
   runMaxProjects: number;
+  /** 开启后，反向代理签发的 /api/v1/media/… URL 不带过期时间 */
+  proxyMediaNeverExpire: boolean;
   updatedBy: string | null;
   updateTime: string | null;
   /** 只在真的执行过巡查时更新，被开关跳过时不覆盖 */
@@ -255,6 +257,7 @@ export const updateSettings = (data: {
   runMaxBytes?: number;
   runMaxObjects?: number;
   runMaxProjects?: number;
+  proxyMediaNeverExpire?: boolean;
 }) =>
   camel(
     request<StoragePoolSetting>({

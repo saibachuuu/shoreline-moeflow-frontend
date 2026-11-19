@@ -301,7 +301,7 @@ export const StoragePoolPage: React.FC = () => {
 
   /** 开关走乐观更新：先翻 UI，失败再翻回来并提示。 */
   const toggleSetting = async (
-    key: 'scanEnabled' | 'runEnabled',
+    key: 'scanEnabled' | 'runEnabled' | 'proxyMediaNeverExpire',
     checked: boolean,
   ) => {
     if (!settings) {
@@ -311,11 +311,7 @@ export const StoragePoolPage: React.FC = () => {
     setTogglingKey(key);
     setSettings({ ...settings, [key]: checked });
     try {
-      const payload =
-        key === 'scanEnabled'
-          ? { scanEnabled: checked }
-          : { runEnabled: checked };
-      const result = await updateSettings(payload);
+      const result = await updateSettings({ [key]: checked });
       // 以服务端返回为准（同时带回 lastScan* 等字段）
       setSettings(result.data);
       message.success(
@@ -522,6 +518,46 @@ export const StoragePoolPage: React.FC = () => {
             `}
           >
             {fm({ id: 'storagePool.emergencyStopTip' })}
+          </span>
+        </div>
+      </Card>
+
+      {/* 反向代理媒体链接模式：对所有启用反向代理的存储源（含默认存储）生效。 */}
+      <Card
+        size="small"
+        css={css`
+          margin-top: 16px;
+        `}
+        title={fm({ id: 'storagePool.mediaAccess' })}
+      >
+        <div
+          css={css`
+            display: flex;
+            align-items: center;
+          `}
+        >
+          <span
+            css={css`
+              margin-right: 8px;
+            `}
+          >
+            {fm({ id: 'storagePool.proxyMediaNeverExpire' })}
+          </span>
+          <Switch
+            checked={settings?.proxyMediaNeverExpire}
+            loading={togglingKey === 'proxyMediaNeverExpire'}
+            onChange={(checked) =>
+              toggleSetting('proxyMediaNeverExpire', checked)
+            }
+          />
+          <span
+            css={css`
+              color: ${style.textColorSecondary};
+              font-size: 12px;
+              margin-left: 12px;
+            `}
+          >
+            {fm({ id: 'storagePool.proxyMediaNeverExpireTip' })}
           </span>
         </div>
       </Card>
