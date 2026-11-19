@@ -20,7 +20,8 @@ jest.mock('@/components', () => ({
     children: React.ReactNode;
     title?: React.ReactNode;
   }) => (
-    <span className="mock-tooltip" data-tooltip={title}>
+    <span className="mock-tooltip">
+      <span className="mock-tooltip-title">{title}</span>
       {children}
     </span>
   ),
@@ -87,8 +88,10 @@ describe('LabelCreator 组件（两种视图共享）', () => {
     expect(html).toContain('Created by');
     expect(html).toContain('Alice');
     expect(html).toContain('https://example.com/a.png');
-    // creator 分支 tooltip 同时包含完整姓名与本地化 ID（data-tooltip 属性）
-    expect(html).toContain('data-tooltip="Alice Label creator ID: user-1"');
+    // creator 分支 tooltip title 渲染完整姓名 <br/> 本地化 ID
+    expect(html).toContain(
+      '<span class="mock-tooltip-title">Alice<br/>Label creator ID: user-1</span>',
+    );
   });
 
   test('极长用户名被 CSS 截断时 tooltip title 仍保留完整姓名与 ID', () => {
@@ -106,9 +109,9 @@ describe('LabelCreator 组件（两种视图共享）', () => {
         locale: { id: 'zh', name: 'zh', intro: '' },
       },
     } as Source);
-    // 断言 tooltip 属性而非 DOM 文本：DOM 文本被截断时也完整，不含说明力
+    // 断言真正传给 Tooltip 的 title 渲染片段：完整姓名 + 换行 + 本地化 ID
     expect(html).toContain(
-      `data-tooltip="${longName} Label creator ID: user-long"`,
+      `<span class="mock-tooltip-title">${longName}<br/>Label creator ID: user-long</span>`,
     );
   });
 
@@ -134,19 +137,22 @@ describe('LabelCreator 组件（两种视图共享）', () => {
     expect(html).toContain('Label creator ID: user-1');
   });
 
-  test('有 ID 无用户信息显示用户信息不可用但 tooltip 保留可定位 ID', () => {
+  test('有 ID 无用户信息：title 只含 ID，显示用户信息不可用', () => {
     const html = renderCreator({
       ...baseSource,
       creatorId: 'dead-user',
       creator: null,
     } as Source);
     expect(html).toContain('User info unavailable');
-    expect(html).toContain('Label creator ID: dead-user');
+    expect(html).toContain(
+      '<span class="mock-tooltip-title">Label creator ID: dead-user</span>',
+    );
   });
 
-  test('legacy 标签无打标者字段时显示未记录', () => {
+  test('legacy 标签无打标者字段时显示未记录且无 title', () => {
     const html = renderCreator(baseSource as Source);
     expect(html).toContain('Creator not recorded');
+    expect(html).toContain('<span class="mock-tooltip-title"></span>');
     expect(html).not.toContain('Label creator ID');
   });
 
