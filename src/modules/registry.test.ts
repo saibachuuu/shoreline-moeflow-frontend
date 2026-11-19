@@ -16,6 +16,7 @@ import {
   collectProjectSearchUnderSlots,
   collectProjectTopSlots,
   collectRoutes,
+  filterAdminEntries,
   FrontendModule,
   selectModules,
 } from './registry';
@@ -116,6 +117,23 @@ describe('collectMenuItems / collectRoutes', () => {
     };
     expect(collectMenuItems([a, b])).toHaveLength(1);
     expect(collectRoutes([a, b])).toHaveLength(1);
+  });
+
+  it('filterAdminEntries 对非站长隐藏 adminOnly 项，对站长保留全部', () => {
+    const entries = [
+      { path: '/public' },
+      { path: '/admin-only', adminOnly: true },
+      { path: '/explicit-public', adminOnly: false },
+    ];
+    expect(filterAdminEntries(entries, false).map((e) => e.path)).toEqual([
+      '/public',
+      '/explicit-public',
+    ]);
+    expect(filterAdminEntries(entries, true).map((e) => e.path)).toEqual([
+      '/public',
+      '/admin-only',
+      '/explicit-public',
+    ]);
   });
 
   it('只提供 name 的模块不贡献顶部插槽', () => {

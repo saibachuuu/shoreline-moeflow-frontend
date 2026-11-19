@@ -23,9 +23,10 @@ export const MODULE: FrontendModule = {
       name: t('storagePool.menuTitle', '存储池'),
       icon: 'cloud',
       path: '/dashboard/storage-pool',
+      adminOnly: true,
     },
   ],
-  routes: [{ path: 'storage-pool', component: StoragePoolPage }],
+  routes: [{ path: 'storage-pool', component: StoragePoolPage, adminOnly: true }],
 };
 
 export default MODULE;

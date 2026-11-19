@@ -16,7 +16,11 @@ import { setUserToken, UserState } from '@/store/user/slice';
 import style from '../../style';
 import { clickEffect } from '@/utils/style';
 import { routes } from '@/pages/routes';
-import { moduleMenuItems, moduleDesktopSettings } from '@/modules';
+import {
+  filterAdminEntries,
+  moduleMenuItems,
+  moduleDesktopSettings,
+} from '@/modules';
 import { imageTranslatorSettingsStorage } from '@/utils/storage';
 
 export const MENU_COLLAPSED_WIDTH = 63;
@@ -407,8 +411,9 @@ export const DashboardMenu: FC<
               }
             />
           )}
-          {/* 可选模块贡献的菜单项。零模块时 moduleMenuItems 为空。 */}
-          {moduleMenuItems.map((item) => (
+          {/* 可选模块贡献的菜单项。零模块时 moduleMenuItems 为空；adminOnly 项仅站长可见。 */}
+          {filterAdminEntries(moduleMenuItems, currentUser.admin === true).map(
+            (item) => (
             <ListItem
               key={item.path}
               onClick={() => history.push(item.path)}

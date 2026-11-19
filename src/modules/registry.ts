@@ -21,6 +21,8 @@ export interface ModuleMenuItem {
   icon: IconProp;
   /** 绝对路径，须与模块声明的 route path 一致。 */
   path: string;
+  /** 仅站点管理员可见。 */
+  adminOnly?: boolean;
 }
 
 /** 模块贡献的路由。 */
@@ -28,6 +30,8 @@ export interface ModuleRoute {
   /** 相对于 dashboard 的路径，例如 `partner-search`。 */
   path: string;
   component: FC;
+  /** 仅站点管理员可访问。 */
+  adminOnly?: boolean;
 }
 
 /**
@@ -110,6 +114,14 @@ export function collectRoutes(
   modules: readonly FrontendModule[],
 ): ModuleRoute[] {
   return modules.flatMap((module) => module.routes ?? []);
+}
+
+/** 按站长权限过滤带 `adminOnly` 标记的模块菜单或路由条目。 */
+export function filterAdminEntries<T extends { adminOnly?: boolean }>(
+  entries: readonly T[],
+  isSiteAdmin: boolean,
+): T[] {
+  return entries.filter((entry) => !entry.adminOnly || isSiteAdmin);
 }
 
 /** 从模块列表中取出所有「项目页顶部」区块。 */
