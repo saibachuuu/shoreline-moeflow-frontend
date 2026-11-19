@@ -18,9 +18,9 @@ jest.mock('@/components', () => ({
     title,
   }: {
     children: React.ReactNode;
-    title?: string;
+    title?: React.ReactNode;
   }) => (
-    <span className="mock-tooltip" data-title={title}>
+    <span className="mock-tooltip" data-tooltip={title}>
       {children}
     </span>
   ),
@@ -35,6 +35,7 @@ jest.mock('@/style', () => ({
 }));
 
 import { toLowerCamelCase } from '@/utils';
+import { checkTranslationState } from '@/utils/source';
 
 const messages = {
   'imageTranslator.labelCreatorPrefix': 'Created by',
@@ -86,11 +87,33 @@ describe('LabelCreator 组件（两种视图共享）', () => {
     expect(html).toContain('Created by');
     expect(html).toContain('Alice');
     expect(html).toContain('https://example.com/a.png');
-    expect(html).toContain('Label creator ID: user-1');
+    // creator 分支 tooltip 同时包含完整姓名与本地化 ID（data-tooltip 属性）
+    expect(html).toContain('data-tooltip="Alice Label creator ID: user-1"');
   });
 
-  test('named source 无任何 translation 仍按无译文状态渲染，作者照常显示', () => {
+  test('极长用户名被 CSS 截断时 tooltip title 仍保留完整姓名与 ID', () => {
+    const longName = 'A'.repeat(200);
     const html = renderCreator({
+      ...baseSource,
+      creatorId: 'user-long',
+      creator: {
+        id: 'user-long',
+        name: longName,
+        signature: '',
+        avatar: '',
+        hasAvatar: false,
+        admin: false,
+        locale: { id: 'zh', name: 'zh', intro: '' },
+      },
+    } as Source);
+    // 断言 tooltip 属性而非 DOM 文本：DOM 文本被截断时也完整，不含说明力
+    expect(html).toContain(
+      `data-tooltip="${longName} Label creator ID: user-long"`,
+    );
+  });
+
+  test('named source 无任何 translation：状态机仍 needTranslation，作者照常显示', () => {
+    const namedEmptySource = {
       ...baseSource,
       creatorId: 'user-1',
       creator: {
@@ -102,7 +125,10 @@ describe('LabelCreator 组件（两种视图共享）', () => {
         admin: false,
         locale: { id: 'zh', name: 'zh', intro: '' },
       },
-    } as Source);
+    } as Source;
+    // 核心回归断言：无 myTranslation、translations 为空时状态机判定不变
+    expect(checkTranslationState(namedEmptySource)).toBe('needTranslation');
+    const html = renderCreator(namedEmptySource);
     expect(html).toContain('Bob');
     expect(html).not.toContain('mock-avatar');
     expect(html).toContain('Label creator ID: user-1');

@@ -24,7 +24,8 @@ export const LabelCreator: FC<LabelCreatorProps> = ({ source, className }) => {
   const display = getLabelCreatorDisplay(source);
 
   let content: React.ReactNode;
-  let tooltip: string | undefined;
+  let tooltip: React.ReactNode;
+  let tooltipText: string | undefined;
   switch (display.type) {
     case 'creating':
       content = formatMessage({ id: 'imageTranslator.labelCreatorCreating' });
@@ -46,16 +47,30 @@ export const LabelCreator: FC<LabelCreatorProps> = ({ source, className }) => {
           <span className="LabelCreator__Name">{display.name}</span>
         </>
       );
-      tooltip = formatMessage(
+      tooltip = (
+        <>
+          {display.name}
+          <br />
+          {formatMessage(
+            { id: 'imageTranslator.labelCreatorID' },
+            { id: display.id },
+          )}
+        </>
+      );
+      tooltipText = `${display.name} ${formatMessage(
         { id: 'imageTranslator.labelCreatorID' },
         { id: display.id },
-      );
+      )}`;
       break;
     case 'idOnly':
       content = formatMessage({
         id: 'imageTranslator.labelCreatorUnavailable',
       });
       tooltip = formatMessage(
+        { id: 'imageTranslator.labelCreatorID' },
+        { id: display.id },
+      );
+      tooltipText = formatMessage(
         { id: 'imageTranslator.labelCreatorID' },
         { id: display.id },
       );
@@ -100,7 +115,9 @@ export const LabelCreator: FC<LabelCreatorProps> = ({ source, className }) => {
     >
       <Icon className="LabelCreator__TagIcon" icon="tag" />
       <Tooltip title={tooltip} placement="top" disabled={!tooltip}>
-        <span className="LabelCreator__Text">{content}</span>
+        <span className="LabelCreator__Text" data-tooltip={tooltipText}>
+          {content}
+        </span>
       </Tooltip>
     </div>
   );
