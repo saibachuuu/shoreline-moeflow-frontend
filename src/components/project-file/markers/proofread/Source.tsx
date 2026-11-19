@@ -14,6 +14,7 @@ import { focusTranslation } from '@/store/translation/slice';
 import style from '@/style';
 import { getSortedTranslations } from '@/utils/source';
 import { clickEffect, hover } from '@/utils/style';
+import { LabelCreator } from '../LabelCreator';
 
 /** 原文的属性接口 */
 interface SourceProps {
@@ -323,6 +324,11 @@ const SourceWithoutRef: React.ForwardRefRenderFunction<
           border-radius: ${style.borderRadiusSm};
           cursor: default;
         }
+        .ImageSourceViewerProofreaderSource__LabelCreator {
+          min-height: 24px;
+          padding: 2px 5px 2px 32px;
+          border-top: 1px dashed ${style.borderColorBase};
+        }
       `}
     >
       <div className="ImageSourceViewerProofreaderSource__Index">
@@ -442,6 +448,10 @@ const SourceWithoutRef: React.ForwardRefRenderFunction<
         )}
         {/* 没有任何可见译文时，批注仍要显示 */}
         {visibleTranslations.length === 0 && tipsNode}
+        <LabelCreator
+          className="ImageSourceViewerProofreaderSource__LabelCreator"
+          source={source}
+        />
       </div>
     </div>
   );

@@ -911,6 +911,21 @@ imageTranslator.proofreadTipDeleted:
 imageTranslator.tipLabel:
   zhCn: 批注
   en: Tip
+imageTranslator.labelCreatorPrefix:
+  zhCn: 打标者
+  en: 'Created by'
+imageTranslator.labelCreatorCreating:
+  zhCn: 保存中…
+  en: 'Saving…'
+imageTranslator.labelCreatorUnavailable:
+  zhCn: 用户信息不可用
+  en: 'User info unavailable'
+imageTranslator.labelCreatorUnknown:
+  zhCn: 未记录打标者
+  en: 'Creator not recorded'
+imageTranslator.labelCreatorID:
+  zhCn: '打标者 ID：{id}'
+  en: 'Label creator ID: {id}'
 imageTranslator.deleteLabelTitle:
   zhCn: 此标签已有翻译，您确认要删除吗？
   en: "This label is already translated. Are you sure you want to delete it?"

@@ -18,6 +18,7 @@ import {
 import style from '@/style';
 import { checkTranslationState } from '@/utils/source';
 import { can } from '@/utils/user';
+import { LabelCreator } from '../LabelCreator';
 import { TranslationList } from './TranslationList';
 
 /** 原文的属性接口 */
@@ -127,6 +128,10 @@ export const Source: FC<SourceProps> = ({
             color: ${style.textColorSecondary};
             user-select: none;
           }
+        }
+        .Source__LabelCreator {
+          margin-left: auto;
+          margin-right: 5px;
         }
         .Source__ContentBottomIconWrapper {
           display: flex;
@@ -263,6 +268,7 @@ export const Source: FC<SourceProps> = ({
                 : formatMessage({ id: 'imageTranslator.positionOut' })}
             </div>
           )}
+          <LabelCreator className="Source__LabelCreator" source={source} />
         </div>
       </div>
     </div>

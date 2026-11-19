@@ -3,6 +3,7 @@ import { PaginationParams, request } from '.';
 import { toUnderScoreCase } from '@/utils';
 import { APITip } from './tip';
 import { APITranslation } from './translation';
+import { APIUser } from './user';
 
 export interface APISource {
   id: string;
@@ -14,6 +15,10 @@ export interface APISource {
   translations: APITranslation[]; // 不含我的翻译数据
   hasOtherLanguageTranslation: boolean;
   tips: APITip[];
+  /** 打标者 ID；历史标签可能没有该字段 */
+  creatorId?: string | null;
+  /** 打标者公开信息；用户已删除或历史标签可能为 null */
+  creator?: APIUser | null;
 }
 
 /** 获取原文的请求数据 */

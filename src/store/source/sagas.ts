@@ -98,6 +98,8 @@ function* createSourceWorker(action: ReturnType<typeof createSourceSaga>) {
       positionType: action.payload.positionType,
       hasOtherLanguageTranslation: false,
       tips: [],
+      creatorId: null,
+      creator: null,
     }),
   );
   yield put(
