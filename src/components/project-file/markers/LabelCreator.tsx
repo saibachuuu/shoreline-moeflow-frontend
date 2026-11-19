@@ -73,6 +73,8 @@ export const LabelCreator: FC<LabelCreatorProps> = ({ source, className }) => {
         display: inline-flex;
         align-items: center;
         min-height: 24px;
+        min-width: 0;
+        max-width: 100%;
         color: ${style.textColorSecondary};
         font-size: 12px;
         .LabelCreator__TagIcon {
@@ -85,6 +87,14 @@ export const LabelCreator: FC<LabelCreatorProps> = ({ source, className }) => {
         }
         .LabelCreator__Avatar {
           margin-right: 3px;
+          flex: none;
+        }
+        .LabelCreator__Text {
+          min-width: 0;
+          max-width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
       `}
     >

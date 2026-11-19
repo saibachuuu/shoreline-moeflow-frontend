@@ -132,6 +132,9 @@ export const Source: FC<SourceProps> = ({
         .Source__LabelCreator {
           margin-left: auto;
           margin-right: 5px;
+          /* 极长用户名不撑宽控制条，完整名字仍在 tooltip 里 */
+          min-width: 0;
+          max-width: 40%;
         }
         .Source__ContentBottomIconWrapper {
           display: flex;

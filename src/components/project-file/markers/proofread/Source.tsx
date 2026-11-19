@@ -328,6 +328,10 @@ const SourceWithoutRef: React.ForwardRefRenderFunction<
           min-height: 24px;
           padding: 2px 5px 2px 32px;
           border-top: 1px dashed ${style.borderColorBase};
+          /* 极长用户名不撑宽译文列，完整名字仍在 tooltip 里 */
+          min-width: 0;
+          max-width: 100%;
+          overflow: hidden;
         }
       `}
     >
