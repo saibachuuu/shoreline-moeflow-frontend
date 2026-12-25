@@ -23,6 +23,7 @@ import {
 import { OutputList } from './OutputList';
 import { FileItem } from './FileItem';
 import { FileOrderEditor } from './FileOrderEditor';
+import { FileReplaceEditor } from './FileReplaceEditor';
 import { BatchRenameModal } from './BatchRenameModal';
 import { LabelSnapshotActions, SnapshotAction } from './LabelSnapshotActions';
 import { LabelCapabilities } from '@/apis/labelSnapshot';
@@ -73,6 +74,7 @@ export const FileList: FC<FileListProps> = ({
   const dispatch = useDispatch();
   const [loading, setLoading] = useState(true);
   const [orderEditing, setOrderEditing] = useState(false);
+  const [replaceEditing, setReplaceEditing] = useState(false);
   const [batchRenameVisible, setBatchRenameVisible] = useState(false);
   const [listReloadKey, setListReloadKey] = useState(0);
   const [moreVisible, setMoreVisible] = useState(false);
@@ -437,14 +439,14 @@ export const FileList: FC<FileListProps> = ({
           iconProps={{
             style: { height: '16px', width: '16px' },
           }}
-          disabled={orderEditing}
+          disabled={orderEditing || replaceEditing}
           onClick={onChangeTargetClick}
         >
           {formatMessage({ id: 'project.changeTarget' }) +
             ' - ' +
             target?.language.i18nName}
         </ToolbarButton>
-        {!readOnly && !orderEditing && (
+        {!readOnly && !orderEditing && !replaceEditing && (
           <Dropdown
             visible={moreVisible}
             onVisibleChange={setMoreVisible}
@@ -570,6 +572,20 @@ export const FileList: FC<FileListProps> = ({
         )}
         {!readOnly &&
           !orderEditing &&
+          !replaceEditing &&
+          project.canOrderFiles && (
+            <ToolbarButton
+              icon="exchange-alt"
+              actionKey="file-replace"
+              description="文件替换"
+              onClick={() => setReplaceEditing(true)}
+            >
+              文件替换
+            </ToolbarButton>
+          )}
+        {!readOnly &&
+          !orderEditing &&
+          !replaceEditing &&
           can(project, PROJECT_PERMISSION.RENAME_FILE) && (
             <ToolbarButton
               icon="pencil-alt"
@@ -583,6 +599,7 @@ export const FileList: FC<FileListProps> = ({
           )}
         {!readOnly &&
           !orderEditing &&
+          !replaceEditing &&
           can(project, PROJECT_PERMISSION.OUTPUT_TRA) && (
             <ToolbarButton
               icon="download"
@@ -596,6 +613,7 @@ export const FileList: FC<FileListProps> = ({
           )}
         {!readOnly &&
           !orderEditing &&
+          !replaceEditing &&
           can(project, PROJECT_PERMISSION.ADD_FILE) && (
             <ToolbarButton
               icon="plus"
@@ -629,7 +647,20 @@ export const FileList: FC<FileListProps> = ({
           }}
         />
       )}
-      {!orderEditing && selectedFileIds.length > 0 && (
+      {replaceEditing && (
+        <FileReplaceEditor
+          key={`replace-${project.id}`}
+          projectID={project.id}
+          onClose={(committed) => {
+            setReplaceEditing(false);
+            if (committed) {
+              dispatch(setFilesState({ selectedFileIds: [] }));
+              setListReloadKey((k) => k + 1);
+            }
+          }}
+        />
+      )}
+      {!orderEditing && !replaceEditing && selectedFileIds.length > 0 && (
         <div className="FileList__SubHeader">
           <AntdButton
             type="link"
@@ -690,7 +721,7 @@ export const FileList: FC<FileListProps> = ({
           )}
         </div>
       )}
-      {!orderEditing && (
+      {!orderEditing && !replaceEditing && (
         <List
           key={`${project.id}-${listReloadKey}`}
           id={project.id}

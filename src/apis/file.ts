@@ -166,11 +166,80 @@ const batchRenameFiles = (
     },
   });
 
+export interface StagedReplaceFileResult {
+  stagedId: string;
+  name: string;
+  md5: string;
+  fileSize: number;
+  suffix: string;
+}
+
+export interface FileReplaceSlotPayload {
+  op: 'keep' | 'replace' | 'add' | 'delete';
+  fileId?: string;
+  stagedId?: string;
+  targetName?: string;
+}
+
+export interface CommitReplaceFilesResult {
+  message: string;
+  snapshotId?: string | null;
+  kept: number;
+  replaced: number;
+  added: number;
+  deleted: number;
+}
+
+const stageReplaceFile = (
+  projectID: string,
+  file: globalThis.File,
+  batchId: string,
+  configs?: AxiosRequestConfig,
+) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('batch_id', batchId);
+  return request<StagedReplaceFileResult>({
+    method: 'POST',
+    url: `/v1/projects/${projectID}/files/replace-staging`,
+    data: formData,
+    ...configs,
+  });
+};
+
+const deleteStagedReplaceBatch = (projectID: string, batchId: string) =>
+  request<{ message: string }>({
+    method: 'DELETE',
+    url: `/v1/projects/${projectID}/files/replace-staging/${encodeURIComponent(batchId)}`,
+  });
+
+const commitReplaceFiles = (
+  projectID: string,
+  version: string,
+  slots: FileReplaceSlotPayload[],
+) =>
+  request<CommitReplaceFilesResult>({
+    method: 'POST',
+    url: `/v1/projects/${projectID}/files/replace-commit`,
+    data: {
+      version,
+      slots: slots.map((slot) => ({
+        op: slot.op,
+        file_id: slot.fileId,
+        staged_id: slot.stagedId,
+        target_name: slot.targetName,
+      })),
+    },
+  });
+
 export default {
   getFileOrder,
   saveFileOrder,
   getBatchRenameSnapshot,
   batchRenameFiles,
+  stageReplaceFile,
+  deleteStagedReplaceBatch,
+  commitReplaceFiles,
   getProjectFiles,
   getFile,
   deleteFile,
