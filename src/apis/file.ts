@@ -134,9 +134,43 @@ const saveFileOrder = (
     data: { file_ids: fileIds, version, reset_to_default: resetToDefault },
   });
 
+export interface BatchRenameSnapshot {
+  files: File[];
+  version: string;
+}
+
+const getBatchRenameSnapshot = (
+  projectID: string,
+  configs?: AxiosRequestConfig,
+) =>
+  request<BatchRenameSnapshot>({
+    method: 'GET',
+    url: `/v1/projects/${projectID}/files/batch-rename`,
+    ...configs,
+  });
+
+const batchRenameFiles = (
+  projectID: string,
+  version: string,
+  items: { fileId: string; name: string }[],
+) =>
+  request<{ message: string; renamed: number }>({
+    method: 'POST',
+    url: `/v1/projects/${projectID}/files/batch-rename`,
+    data: {
+      version,
+      items: items.map((item) => ({
+        file_id: item.fileId,
+        name: item.name,
+      })),
+    },
+  });
+
 export default {
   getFileOrder,
   saveFileOrder,
+  getBatchRenameSnapshot,
+  batchRenameFiles,
   getProjectFiles,
   getFile,
   deleteFile,

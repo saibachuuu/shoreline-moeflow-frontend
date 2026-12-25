@@ -23,6 +23,7 @@ import {
 import { OutputList } from './OutputList';
 import { FileItem } from './FileItem';
 import { FileOrderEditor } from './FileOrderEditor';
+import { BatchRenameModal } from './BatchRenameModal';
 import { LabelSnapshotActions, SnapshotAction } from './LabelSnapshotActions';
 import { LabelCapabilities } from '@/apis/labelSnapshot';
 import { api, resultTypes } from '@/apis';
@@ -72,6 +73,8 @@ export const FileList: FC<FileListProps> = ({
   const dispatch = useDispatch();
   const [loading, setLoading] = useState(true);
   const [orderEditing, setOrderEditing] = useState(false);
+  const [batchRenameVisible, setBatchRenameVisible] = useState(false);
+  const [listReloadKey, setListReloadKey] = useState(0);
   const [moreVisible, setMoreVisible] = useState(false);
   const [snapshotAction, setSnapshotAction] = useState<SnapshotAction>(null);
   const [labelCapabilities, setLabelCapabilities] = useState<LabelCapabilities>(
@@ -567,6 +570,19 @@ export const FileList: FC<FileListProps> = ({
         )}
         {!readOnly &&
           !orderEditing &&
+          can(project, PROJECT_PERMISSION.RENAME_FILE) && (
+            <ToolbarButton
+              icon="pencil-alt"
+              actionKey="batch-rename"
+              description="批量重命名"
+              onClick={() => setBatchRenameVisible(true)}
+            >
+              批量重命名
+              {selectedFileIds.length > 0 && ` (${selectedFileIds.length})`}
+            </ToolbarButton>
+          )}
+        {!readOnly &&
+          !orderEditing &&
           can(project, PROJECT_PERMISSION.OUTPUT_TRA) && (
             <ToolbarButton
               icon="download"
@@ -664,10 +680,19 @@ export const FileList: FC<FileListProps> = ({
           >
             {formatMessage({ id: 'site.selectCancel' })}
           </AntdButton>
+          {can(project, PROJECT_PERMISSION.RENAME_FILE) && (
+            <AntdButton
+              type="link"
+              onClick={() => setBatchRenameVisible(true)}
+            >
+              批量重命名 ({selectedFileIds.length})
+            </AntdButton>
+          )}
         </div>
       )}
       {!orderEditing && (
         <List
+          key={`${project.id}-${listReloadKey}`}
           id={project.id}
           className="FileList__List"
           header={
@@ -707,7 +732,8 @@ export const FileList: FC<FileListProps> = ({
                   selectVisible={
                     !readOnly &&
                     !orderEditing &&
-                    can(project, PROJECT_PERMISSION.OUTPUT_TRA)
+                    (can(project, PROJECT_PERMISSION.OUTPUT_TRA) ||
+                      can(project, PROJECT_PERMISSION.RENAME_FILE))
                   }
                   selected={selectedFileIds.includes(file.id)}
                   onSelect={(value) => {
@@ -796,6 +822,17 @@ export const FileList: FC<FileListProps> = ({
         />
       </Drawer>
       {aiModalHolder}
+      <BatchRenameModal
+        visible={batchRenameVisible}
+        projectID={project.id}
+        initialSelectedIds={selectedFileIds}
+        onClose={(renamed) => {
+          setBatchRenameVisible(false);
+          if (renamed) {
+            setListReloadKey((k) => k + 1);
+          }
+        }}
+      />
     </div>
   );
 };
