@@ -19,7 +19,7 @@ import { api, resultTypes } from '@/apis';
 import { File } from '@/interfaces';
 import style from '@/style';
 import { toLowerCamelCase } from '@/utils';
-import { moveFile, sortFilesByIds } from '@/utils/fileOrder';
+import { moveFile, moveFilesToSlot, sortFilesByIds } from '@/utils/fileOrder';
 
 interface Props {
   projectID: string;
@@ -39,6 +39,12 @@ interface SlotReplacement {
 }
 
 type DragDropMode = 'reorder' | 'replace';
+
+interface ReorderIndicator {
+  cardId: string;
+  side: 'left' | 'right';
+  insertIndex: number;
+}
 
 const ORDER_DRAG_MIME = 'application/x-moeflow-order-file';
 const STAGED_DRAG_MIME = 'application/x-moeflow-staged';
@@ -88,9 +94,16 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
     fileId: string;
     mode: DragDropMode;
   } | null>(null);
+  const [reorderIndicator, setReorderIndicator] =
+    useState<ReorderIndicator | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectionAnchorId, setSelectionAnchorId] = useState<string | null>(
+    null,
+  );
+  const [draggingIds, setDraggingIds] = useState<Set<string>>(new Set());
   const [dragOverStaging, setDragOverStaging] = useState(false);
 
-  const draggedFileIdRef = useRef<string | null>(null);
+  const draggedFileIdsRef = useRef<Set<string>>(new Set());
   const draggedStagedIdRef = useRef<string | null>(null);
   const createdObjectUrls = useRef<string[]>([]);
   const hasStagedAny = useRef(false);
@@ -174,6 +187,16 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && selectedIds.size > 0) {
+        setSelectedIds(new Set());
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedIds.size]);
+
   const makePreviewUrl = (rawFile: globalThis.File): string => {
     const url = URL.createObjectURL(rawFile);
     createdObjectUrls.current.push(url);
@@ -182,7 +205,7 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
 
   const getDropMode = (dataTransfer: DataTransfer): DragDropMode | null => {
     if (
-      draggedFileIdRef.current ||
+      draggedFileIdsRef.current.size > 0 ||
       hasTransferType(dataTransfer, ORDER_DRAG_MIME)
     ) {
       return 'reorder';
@@ -200,11 +223,67 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
   };
 
   const isExternalFileDrag = (dataTransfer: DataTransfer): boolean =>
-    !draggedFileIdRef.current &&
+    draggedFileIdsRef.current.size === 0 &&
     !draggedStagedIdRef.current &&
     !hasTransferType(dataTransfer, ORDER_DRAG_MIME) &&
     !hasTransferType(dataTransfer, STAGED_DRAG_MIME) &&
     hasTransferType(dataTransfer, 'Files');
+
+  const wouldReorderChange = (
+    movingIds: ReadonlySet<string>,
+    insertIndex: number,
+  ): boolean => {
+    if (movingIds.size === 0) return false;
+    const next = moveFilesToSlot(files, movingIds, insertIndex);
+    return next.some((item, idx) => item.id !== files[idx]?.id);
+  };
+
+  const moveSelectedToSlot = (
+    movingIds: ReadonlySet<string>,
+    insertIndex: number,
+  ) => {
+    if (committing || movingIds.size === 0) return;
+    if (!wouldReorderChange(movingIds, insertIndex)) return;
+    setResetToDefault(false);
+    setFiles((current) => moveFilesToSlot(current, movingIds, insertIndex));
+  };
+
+  const handleCardClick = (
+    e: React.MouseEvent<HTMLElement>,
+    fileId: string,
+    index: number,
+  ) => {
+    const target = e.target as HTMLElement | null;
+    if (
+      target?.closest(
+        'button, input, select, .ant-select, .FileReplace__PositionLabel',
+      )
+    ) {
+      return;
+    }
+
+    // 仅支持 Shift 连续区间多选，不支持 Ctrl/Meta 零散多选
+    if (e.shiftKey) {
+      e.preventDefault();
+      const anchorIndex = selectionAnchorId
+        ? files.findIndex((f) => f.id === selectionAnchorId)
+        : -1;
+      const start = anchorIndex >= 0 ? Math.min(anchorIndex, index) : index;
+      const end = anchorIndex >= 0 ? Math.max(anchorIndex, index) : index;
+      const next = new Set<string>();
+      for (let i = start; i <= end; i++) {
+        next.add(files[i].id);
+      }
+      setSelectedIds(next);
+      if (anchorIndex < 0) {
+        setSelectionAnchorId(fileId);
+      }
+      return;
+    }
+
+    setSelectedIds(new Set([fileId]));
+    setSelectionAnchorId(fileId);
+  };
 
   const moveTo = (id: string, position: number) => {
     const from = files.findIndex((file) => file.id === id);
@@ -547,6 +626,7 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
           display: grid;
           grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
           gap: 14px;
+          padding: 0 6px;
         }
         .FileReplace__Card {
           position: relative;
@@ -554,32 +634,73 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
           flex-direction: column;
           border: 2px solid ${style.borderColorBase};
           border-radius: 8px;
-          overflow: hidden;
+          overflow: visible;
           cursor: grab;
+          user-select: none;
           background: ${style.backgroundColorLight};
           transition: border-color 0.15s ease, box-shadow 0.15s ease,
-            background-color 0.15s ease;
+            background-color 0.15s ease, opacity 0.15s ease;
         }
         .FileReplace__Card:hover {
           border-color: ${style.primaryColorLighter};
+        }
+        .FileReplace__Card--selected {
+          border-color: #1890ff;
+          box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.22);
+        }
+        .FileReplace__Card--dragging {
+          opacity: 0.42;
         }
         .FileReplace__Card--replaced {
           border-color: ${style.primaryColor};
           box-shadow: 0 2px 10px rgba(255, 101, 124, 0.16);
         }
+        .FileReplace__Card--selected.FileReplace__Card--replaced {
+          border-color: #1890ff;
+          box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.28);
+        }
         .FileReplace__Card--deleted {
           border-color: ${style.errorColor};
           opacity: 0.65;
-        }
-        .FileReplace__Card--reorder-over {
-          border-color: ${style.primaryColor};
-          box-shadow: 0 0 0 2px rgba(255, 101, 124, 0.25);
-          background-color: rgba(255, 101, 124, 0.06);
         }
         .FileReplace__Card--replace-over {
           border-style: dashed;
           border-color: ${style.primaryColor};
           box-shadow: 0 0 0 3px rgba(255, 101, 124, 0.22);
+        }
+        .FileReplace__DropLine {
+          position: absolute;
+          top: -4px;
+          bottom: -4px;
+          width: 4px;
+          border-radius: 2px;
+          background: ${style.primaryColor};
+          box-shadow: 0 0 8px rgba(255, 101, 124, 0.7);
+          pointer-events: none;
+          z-index: 12;
+        }
+        .FileReplace__DropLine::before,
+        .FileReplace__DropLine::after {
+          content: '';
+          position: absolute;
+          left: 50%;
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: ${style.primaryColor};
+          transform: translateX(-50%);
+        }
+        .FileReplace__DropLine::before {
+          top: -3px;
+        }
+        .FileReplace__DropLine::after {
+          bottom: -3px;
+        }
+        .FileReplace__DropLine--left {
+          left: -10px;
+        }
+        .FileReplace__DropLine--right {
+          right: -10px;
         }
         .FileReplace__ThumbBox {
           position: relative;
@@ -588,6 +709,7 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
           align-items: center;
           justify-content: center;
           background: rgba(0, 0, 0, 0.04);
+          border-radius: 6px 6px 0 0;
           overflow: hidden;
         }
         .FileReplace__Thumb {
@@ -785,6 +907,18 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
             <Tag color={hasChangesToCommit ? 'magenta' : 'default'}>
               {summaryParts.join(' · ')}
             </Tag>
+            {selectedIds.size > 0 && (
+              <Tag
+                color="blue"
+                closable
+                onClose={(e) => {
+                  e.preventDefault();
+                  setSelectedIds(new Set());
+                }}
+              >
+                已选 {selectedIds.size} 页
+              </Tag>
+            )}
           </div>
 
           <div className="FileReplace__Actions">
@@ -819,27 +953,61 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
           message={
             resetToDefault
               ? '已按默认文件名顺序排列。点击「保存修改」后生效（仅调整顺序时将清空手动顺序恢复默认）；继续拖拽卡片或修改序号会改为自定义顺序。'
-              : '拖拽卡片或选择卡片上的「顺序」下拉框可调整页面顺序；从电脑文件夹拖入图片到卡片上方（或从下方「临时媒体区」拖入）可上传并替换该页。所有修改在点击「保存修改」前不会影响线上文件。'
+              : '单击卡片选中、按住 Shift 点击可连续多选，拖拽单张或多张卡片到两张卡片之间（粉色竖线处）可调整顺序；从电脑文件夹拖入图片到卡片上方（或从下方「临时媒体区」拖入）可上传并替换该页。'
           }
         />
       </div>
 
-      <div className="FileReplace__Content">
+      <div
+        className="FileReplace__Content"
+        onClick={(e) => {
+          if (
+            e.target === e.currentTarget ||
+            (e.target as HTMLElement).classList.contains('FileReplace__Grid')
+          ) {
+            if (selectedIds.size > 0) setSelectedIds(new Set());
+          }
+        }}
+      >
         <Spin spinning={loading}>
           {files.length === 0 && !loading ? (
             <Empty description="当前项目暂无图片文件" />
           ) : (
-            <div className="FileReplace__Grid">
+            <div
+              className="FileReplace__Grid"
+              onDragOver={(e) => {
+                if (committing) return;
+                if (getDropMode(e.dataTransfer) === 'reorder') {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'move';
+                }
+              }}
+              onDrop={(e) => {
+                if (getDropMode(e.dataTransfer) !== 'reorder') return;
+                e.preventDefault();
+                const moving = new Set(draggedFileIdsRef.current);
+                const targetSlot = reorderIndicator?.insertIndex;
+                draggedFileIdsRef.current = new Set();
+                setDraggingIds(new Set());
+                setReorderIndicator(null);
+                if (targetSlot !== undefined && moving.size > 0) {
+                  moveSelectedToSlot(moving, targetSlot);
+                }
+              }}
+            >
               {files.map((file, index) => {
                 const replacement = replacements[file.id];
                 const isDeleted = deletedIds.has(file.id);
                 const isUploading = uploadingFileIds.has(file.id);
-                const isReorderOver =
-                  dragOverState?.fileId === file.id &&
-                  dragOverState.mode === 'reorder';
+                const isSelected = selectedIds.has(file.id);
+                const isDragging = draggingIds.has(file.id);
                 const isReplaceOver =
                   dragOverState?.fileId === file.id &&
                   dragOverState.mode === 'replace';
+                const dropLineSide =
+                  reorderIndicator?.cardId === file.id
+                    ? reorderIndicator.side
+                    : null;
                 const existingThumb =
                   file.coverUrl && file.coverUrl !== 'generating'
                     ? file.coverUrl
@@ -851,40 +1019,75 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
                   <article
                     key={file.id}
                     draggable={!committing && !isUploading}
-                    data-drop={isReorderOver ? 'reorder' : isReplaceOver ? 'replace' : undefined}
+                    data-drop={isReplaceOver ? 'replace' : undefined}
                     className={[
                       'FileReplace__Card',
+                      isSelected ? 'FileReplace__Card--selected' : '',
+                      isDragging ? 'FileReplace__Card--dragging' : '',
                       replacement ? 'FileReplace__Card--replaced' : '',
                       isDeleted ? 'FileReplace__Card--deleted' : '',
-                      isReorderOver ? 'FileReplace__Card--reorder-over' : '',
                       isReplaceOver ? 'FileReplace__Card--replace-over' : '',
                     ]
                       .filter(Boolean)
                       .join(' ')}
+                    onClick={(e) => handleCardClick(e, file.id, index)}
                     onDragStart={(e) => {
                       if (committing || isUploading) {
                         e.preventDefault();
                         return;
                       }
-                      draggedFileIdRef.current = file.id;
+                      const nextMoving =
+                        selectedIds.has(file.id) && selectedIds.size > 1
+                          ? new Set(selectedIds)
+                          : new Set([file.id]);
+                      if (!selectedIds.has(file.id)) {
+                        setSelectedIds(new Set([file.id]));
+                        setSelectionAnchorId(file.id);
+                      }
+                      draggedFileIdsRef.current = nextMoving;
                       draggedStagedIdRef.current = null;
+                      setDraggingIds(nextMoving);
                       e.dataTransfer.effectAllowed = 'move';
-                      e.dataTransfer.setData(ORDER_DRAG_MIME, file.id);
+                      e.dataTransfer.setData(
+                        ORDER_DRAG_MIME,
+                        Array.from(nextMoving).join(','),
+                      );
                     }}
                     onDragOver={(e) => {
                       if (committing) return;
                       const mode = getDropMode(e.dataTransfer);
                       if (!mode) return;
                       e.preventDefault();
+                      e.stopPropagation();
                       if (mode === 'reorder') {
                         e.dataTransfer.dropEffect = 'move';
-                        if (draggedFileIdRef.current === file.id) {
-                          if (dragOverState !== null) setDragOverState(null);
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const side: 'left' | 'right' =
+                          e.clientX < rect.left + rect.width / 2
+                            ? 'left'
+                            : 'right';
+                        const insertIndex = side === 'left' ? index : index + 1;
+                        if (!wouldReorderChange(draggedFileIdsRef.current, insertIndex)) {
+                          if (reorderIndicator !== null) {
+                            setReorderIndicator(null);
+                          }
                           return;
                         }
-                      } else {
-                        e.dataTransfer.dropEffect = 'copy';
+                        if (
+                          reorderIndicator?.cardId !== file.id ||
+                          reorderIndicator?.side !== side ||
+                          reorderIndicator?.insertIndex !== insertIndex
+                        ) {
+                          setReorderIndicator({
+                            cardId: file.id,
+                            side,
+                            insertIndex,
+                          });
+                        }
+                        return;
                       }
+
+                      e.dataTransfer.dropEffect = 'copy';
                       if (
                         dragOverState?.fileId !== file.id ||
                         dragOverState?.mode !== mode
@@ -901,16 +1104,26 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
                     }}
                     onDrop={(e) => {
                       e.preventDefault();
+                      e.stopPropagation();
                       const mode = getDropMode(e.dataTransfer);
                       setDragOverState(null);
 
                       if (mode === 'reorder') {
-                        const sourceId =
-                          draggedFileIdRef.current ||
-                          e.dataTransfer.getData(ORDER_DRAG_MIME);
-                        draggedFileIdRef.current = null;
-                        if (sourceId && sourceId !== file.id) {
-                          moveTo(sourceId, index);
+                        const raw = e.dataTransfer.getData(ORDER_DRAG_MIME);
+                        const moving =
+                          draggedFileIdsRef.current.size > 0
+                            ? new Set(draggedFileIdsRef.current)
+                            : new Set(raw ? raw.split(',').filter(Boolean) : []);
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const insertIndex =
+                          e.clientX < rect.left + rect.width / 2
+                            ? index
+                            : index + 1;
+                        draggedFileIdsRef.current = new Set();
+                        setDraggingIds(new Set());
+                        setReorderIndicator(null);
+                        if (moving.size > 0) {
+                          moveSelectedToSlot(moving, insertIndex);
                         }
                         return;
                       }
@@ -933,10 +1146,17 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
                       }
                     }}
                     onDragEnd={() => {
-                      draggedFileIdRef.current = null;
+                      draggedFileIdsRef.current = new Set();
+                      setDraggingIds(new Set());
+                      setReorderIndicator(null);
                       setDragOverState(null);
                     }}
                   >
+                    {dropLineSide && (
+                      <div
+                        className={`FileReplace__DropLine FileReplace__DropLine--${dropLineSide}`}
+                      />
+                    )}
                     <Spin spinning={isUploading} tip="上传并替换中...">
                       <div className="FileReplace__ThumbBox">
                         <Tag className="FileReplace__CardBadge">
@@ -1149,7 +1369,7 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
                     draggable
                     onDragStart={(e) => {
                       draggedStagedIdRef.current = item.stagedId;
-                      draggedFileIdRef.current = null;
+                      draggedFileIdsRef.current = new Set();
                       e.dataTransfer.effectAllowed = 'copy';
                       e.dataTransfer.setData(STAGED_DRAG_MIME, item.stagedId);
                     }}

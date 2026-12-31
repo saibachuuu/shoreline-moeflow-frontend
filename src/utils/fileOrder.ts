@@ -21,6 +21,39 @@ export function moveFile<T>(
   return result;
 }
 
+/** Move a contiguous or arbitrary set of files to a gap index (0..files.length) while preserving their relative order. */
+export function moveFilesToSlot<T extends { id: string }>(
+  files: readonly T[],
+  movingIds: ReadonlySet<string>,
+  insertIndex: number,
+): T[] {
+  if (movingIds.size === 0 || files.length === 0) {
+    return [...files];
+  }
+  const clampedInsert = Math.max(0, Math.min(files.length, insertIndex));
+  const moving: T[] = [];
+  const remaining: T[] = [];
+  let targetInRemaining = 0;
+
+  files.forEach((file, index) => {
+    if (movingIds.has(file.id)) {
+      moving.push(file);
+    } else {
+      remaining.push(file);
+      if (index < clampedInsert) {
+        targetInRemaining++;
+      }
+    }
+  });
+
+  if (moving.length === 0) {
+    return [...files];
+  }
+
+  remaining.splice(targetInRemaining, 0, ...moving);
+  return remaining;
+}
+
 /** Follow the server's legacy order; do not approximate its numeric filename key. */
 export function sortFilesByIds<T extends { id: string }>(
   files: readonly T[],

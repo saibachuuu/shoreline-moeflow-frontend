@@ -1,4 +1,4 @@
-import { moveFile, sortFilesByIds } from './fileOrder';
+import { moveFile, moveFilesToSlot, sortFilesByIds } from './fileOrder';
 
 describe('manual file order', () => {
   test('moves down without swapping intervening images', () => {
@@ -47,5 +47,51 @@ describe('automatic file order', () => {
       { id: 'new' },
     ]);
     expect(sortFilesByIds([], [])).toEqual([]);
+  });
+});
+
+describe('multi-file slot reorder', () => {
+  const mk = (...ids: string[]) => ids.map((id) => ({ id }));
+  const idsOf = (items: { id: string }[]) => items.map((x) => x.id);
+
+  test('moves a contiguous selection forward and backward by gap index', () => {
+    const list = mk('a', 'b', 'c', 'd', 'e');
+    expect(idsOf(moveFilesToSlot(list, new Set(['b', 'c']), 4))).toEqual([
+      'a',
+      'd',
+      'b',
+      'c',
+      'e',
+    ]);
+    expect(idsOf(moveFilesToSlot(list, new Set(['b', 'c']), 5))).toEqual([
+      'a',
+      'd',
+      'e',
+      'b',
+      'c',
+    ]);
+    expect(idsOf(moveFilesToSlot(list, new Set(['c', 'd']), 0))).toEqual([
+      'c',
+      'd',
+      'a',
+      'b',
+      'e',
+    ]);
+  });
+
+  test('is a no-op when dropped into a gap adjacent to the selected block', () => {
+    const list = mk('a', 'b', 'c', 'd');
+    expect(idsOf(moveFilesToSlot(list, new Set(['b', 'c']), 1))).toEqual([
+      'a',
+      'b',
+      'c',
+      'd',
+    ]);
+    expect(idsOf(moveFilesToSlot(list, new Set(['b', 'c']), 3))).toEqual([
+      'a',
+      'b',
+      'c',
+      'd',
+    ]);
   });
 });

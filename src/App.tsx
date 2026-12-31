@@ -336,10 +336,9 @@ const App: React.FC = () => {
           [data-theme='dark'] .FileReplace__Card:hover {
             border-color: #4f4f5a !important;
           }
-          [data-theme='dark'] .FileReplace__Card--reorder-over {
-            border-color: var(--primary-color) !important;
-            box-shadow: 0 0 0 2px rgba(255, 101, 124, 0.25) !important;
-            background-color: rgba(255, 101, 124, 0.12) !important;
+          [data-theme='dark'] .FileReplace__Card--selected {
+            border-color: #1890ff !important;
+            box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.35) !important;
           }
           [data-theme='dark'] .FileReplace__ThumbBox {
             background-color: rgba(255, 255, 255, 0.04);
