@@ -8,7 +8,6 @@ import {
   Select,
   Spin,
   Tag,
-  Tooltip,
   Upload,
   message,
 } from 'antd';
@@ -1207,15 +1206,11 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
                     </Spin>
 
                     <div className="FileReplace__CardBody">
-                      <Tooltip title={file.name}>
-                        <div className="FileReplace__FileName">{file.name}</div>
-                      </Tooltip>
+                      <div className="FileReplace__FileName">{file.name}</div>
                       {replacement && (
-                        <Tooltip title={`新图：${replacement.staged.name}`}>
-                          <div className="FileReplace__StagedName">
-                            → {replacement.staged.name}
-                          </div>
-                        </Tooltip>
+                        <div className="FileReplace__StagedName">
+                          → {replacement.staged.name}
+                        </div>
                       )}
                       <label
                         className="FileReplace__PositionLabel"
@@ -1384,19 +1379,17 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
                       alt={item.name}
                       draggable={false}
                     />
-                    <Tooltip title={item.name}>
-                      <div
-                        style={{
-                          fontSize: 12,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                          marginTop: 4,
-                        }}
-                      >
-                        {item.name}
-                      </div>
-                    </Tooltip>
+                    <div
+                      style={{
+                        fontSize: 12,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                        marginTop: 4,
+                      }}
+                    >
+                      {item.name}
+                    </div>
                     <div
                       style={{
                         display: 'flex',
