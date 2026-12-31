@@ -21,6 +21,7 @@ import { api } from '@/apis';
 import { APISiteSetting } from '@/apis/siteSetting';
 import { APIStorageDefault } from '@/apis/storage';
 import { FC } from '@/interfaces';
+import style from '@/style';
 import { toLowerCamelCase } from '@/utils';
 import { Form } from '@/components/shared-form/Form';
 import { FormItem } from '@/components/shared-form/FormItem';
