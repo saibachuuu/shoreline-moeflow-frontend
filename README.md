@@ -4,7 +4,7 @@
 [![Chinese README](https://img.shields.io/badge/README-Chinese-red)](README_zh.md)
 [![English README](https://img.shields.io/badge/README-English-blue)](README.md)
 
-**Due to API adjustments, please update the MoeFlow backend to Version 1.2.7 before continuing to use.**
+**Due to API adjustments, please update the MoeFlow backend to Version 1.2.8 before continuing to use.**
 
 ## Deployment
 
@@ -158,3 +158,12 @@ First open-source version of the MoeFlow frontend and backend.
 - **Migration Visibility**: Transfer records render direct moves as "source A → source B"; the project route reports an editing heartbeat (throttled keydown/input) so the scanner does not treat projects being edited as cold.
 - **Proofread Draft Marker Layout**: Team settings gain a creator-only section to toggle the proofread-draft marker and adjust its dot opacity. The marker is baked with the configured alpha while numbers stay opaque, and a change re-bakes the images so every recipient sees the same layout.
 - **Image Translator Polish**: Unified symbol panel across proofread/translate/raw modes with persisted open state, shared function-bar buttons, a drag-resizable bottom panel, a configurable tip trigger character, and a fixed sidebar notification bell colour.
+
+### Version 1.2.8
+
+- **Label Snapshots & Creator Attribution**: Added label snapshot create/restore/merge actions in project file lists and displayed label creator attribution with tooltips in overview and proofread lists.
+- **Storage Pool & Media Proxy Polish**: Showed the default storage source read-only, added a non-expiring reverse-proxied media URL option, gated storage pool menu/routes to site admins only, adapted storage pool views for dark mode, and ensured manual patrol scans pass `force=true` even when daily auto-selection is disabled.
+- **PowerRename-Style Batch File Rename**: Added a batch rename modal under the file list "More" menu supporting plain text and regex search/replace (with `$1` capture groups), scope selection (filename / extension / both), case formatting, live preview with conflict/type validation, inline per-row override, and an expandable PowerToys-style placeholder cheatsheet (creation date/time `$YYYY`–`$f`, advanced counters `${start=...,increment=...,padding=...}`, random strings `${rstringalnum=N}` / `${rstringalpha=N}` / `${rstringdigit=N}` / `${ruuidv4}`).
+- **Drag-to-Card Batch File Replace**: Added a file replace workspace under the "More" menu. On desktop, the staging media area is hidden by default and docks at the bottom when opened (pushing the card grid up without covering cards). Dragging local images directly onto a page card uploads to staging and binds the replacement immediately while waiting for explicit commit.
+- **Project List Rounded Thumbnails & Toggle**: Widened the project card sidebar to dedicate the extra width to rounded project cover thumbnails, with a persisted toggle button to the left of the search filter button that switches back to the original compact width when disabled.
+- **Project Settings Pin-to-Top Control**: Editing project metadata under `/setting/` no longer bumps project `edit_time`; added a localized "Refresh edit time to pin to top" button above "Save" in project base settings.
