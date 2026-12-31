@@ -267,12 +267,27 @@ storagePool.usage:
 storagePool.usageTotal:
   zhCn: 项目占用合计
   en: Total project size
+storagePool.usageOrigin:
+  zhCn: 其中原图
+  en: Original images
 storagePool.usageCover:
   zhCn: 其中封面缩略图
   en: Cover thumbnails
 storagePool.usageResample:
   zhCn: 其中采样预览图
   en: Resampled previews
+storagePool.usageReconcile:
+  zhCn: 校准容量统计
+  en: Reconcile usage
+storagePool.usageReconcileDone:
+  zhCn: 已校准 {projects} 个项目（回填 {files} 个图片、{outputs} 个导出记录）
+  en: Reconciled {projects} projects ({files} files, {outputs} outputs backfilled)
+storagePool.usageUnaccountedNote:
+  zhCn: 当前有 {count} 个历史项目缺少缩略图或导出大小记账（多为旧版本或早期迁移残留），可点击右上角「校准容量统计」从历史迁移记录回填。
+  en: "{count} legacy projects are missing thumbnail or export size records. Click Reconcile usage to backfill from completed transfer logs."
+storagePool.usageTransferredHint:
+  zhCn: 历史实搬 {size}
+  en: Transferred {size}
 storagePool.usageDerived:
   zhCn: 其中缩略图
   en: Thumbnails

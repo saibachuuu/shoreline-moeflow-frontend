@@ -31,6 +31,7 @@ import {
   getUsage,
   listSources,
   listTransfers,
+  reconcileUsage,
   retryTransfer,
   runScanOnce,
   StoragePoolSetting,
@@ -75,6 +76,7 @@ export const StoragePoolPage: React.FC = () => {
   const [usage, setUsage] = useState<StoragePoolUsage | null>(null);
   const [quota, setQuota] = useState({ gb: 20, objects: 2000, projects: 20 });
   const [savingQuota, setSavingQuota] = useState(false);
+  const [reconcilingUsage, setReconcilingUsage] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [togglingKey, setTogglingKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -161,6 +163,32 @@ export const StoragePoolPage: React.FC = () => {
       );
     } finally {
       setSavingQuota(false);
+    }
+  };
+
+  const handleReconcileUsage = async () => {
+    setReconcilingUsage(true);
+    try {
+      const result = await reconcileUsage();
+      if (result.data?.usage) {
+        setUsage(result.data.usage);
+      }
+      message.success(
+        fm(
+          { id: 'storagePool.usageReconcileDone' },
+          {
+            projects: result.data?.updatedProjects ?? 0,
+            files: result.data?.updatedFiles ?? 0,
+            outputs: result.data?.updatedOutputs ?? 0,
+          },
+        ),
+      );
+    } catch (error: any) {
+      message.error(
+        error?.data?.message || fm({ id: 'storagePool.saveFailed' }),
+      );
+    } finally {
+      setReconcilingUsage(false);
     }
   };
 
@@ -676,12 +704,25 @@ export const StoragePoolPage: React.FC = () => {
           margin-top: 16px;
         `}
         title={fm({ id: 'storagePool.usage' })}
+        extra={
+          <Button
+            size="small"
+            loading={reconcilingUsage}
+            onClick={handleReconcileUsage}
+          >
+            {fm({ id: 'storagePool.usageReconcile' })}
+          </Button>
+        }
       >
-        <Row gutter={16}>
+        <Row gutter={[16, 12]}>
           {[
             {
               label: fm({ id: 'storagePool.usageTotal' }),
               value: formatBytes(usage?.total.bytes) || '—',
+            },
+            {
+              label: fm({ id: 'storagePool.usageOrigin' }),
+              value: formatBytes(usage?.total.originBytes) || '—',
             },
             {
               label: fm({ id: 'storagePool.usageCover' }),
@@ -700,7 +741,7 @@ export const StoragePoolPage: React.FC = () => {
               value: usage?.total.projects ?? 0,
             },
           ].map((item) => (
-            <Col span={6} key={item.label}>
+            <Col span={8} key={item.label}>
               <Statistic title={item.label} value={item.value} />
             </Col>
           ))}
@@ -722,30 +763,79 @@ export const StoragePoolPage: React.FC = () => {
             >
               {fm({ id: 'storagePool.usageBySource' })}
             </div>
-            {(usage?.bySource || []).map((item) => (
-              <div
-                key={item.sourceId || 'default'}
-                css={css`
-                  display: flex;
-                  justify-content: space-between;
-                  font-size: 12px;
-                  line-height: 22px;
-                `}
-              >
-                <span>
-                  {item.name || fm({ id: 'storagePool.defaultStorage' })}
-                  <span
+            {(usage?.bySource || []).map((item) => {
+              const parts: string[] = [];
+              if ((item.originBytes ?? 0) > 0) {
+                parts.push(
+                  `${fm({ id: 'storagePool.breakdownOrigin' })} ${formatBytes(item.originBytes)}`,
+                );
+              }
+              if ((item.resampleBytes ?? 0) > 0) {
+                parts.push(
+                  `${fm({ id: 'storagePool.usageResample' })} ${formatBytes(item.resampleBytes)}`,
+                );
+              }
+              if ((item.outputBytes ?? 0) > 0) {
+                parts.push(
+                  `${fm({ id: 'storagePool.breakdownOutput' })} ${formatBytes(item.outputBytes)}`,
+                );
+              }
+              const showTransferredDiff =
+                Boolean(item.sourceId) &&
+                (item.transferredBytes ?? 0) > 0 &&
+                Math.abs((item.transferredBytes ?? 0) - item.bytes) >
+                  Math.max(1024 * 1024, item.bytes * 0.02);
+              return (
+                <div
+                  key={item.sourceId || 'default'}
+                  css={css`
+                    margin-bottom: 6px;
+                  `}
+                >
+                  <div
                     css={css`
-                      color: ${style.textColorSecondary};
-                      margin-left: 6px;
+                      display: flex;
+                      justify-content: space-between;
+                      font-size: 12px;
+                      line-height: 20px;
                     `}
                   >
-                    {item.projects}
-                  </span>
-                </span>
-                <span>{formatBytes(item.bytes) || '0 B'}</span>
-              </div>
-            ))}
+                    <span>
+                      {item.name || fm({ id: 'storagePool.defaultStorage' })}
+                      <span
+                        css={css`
+                          color: ${style.textColorSecondary};
+                          margin-left: 6px;
+                        `}
+                      >
+                        {item.projects}
+                      </span>
+                    </span>
+                    <span>{formatBytes(item.bytes) || '0 B'}</span>
+                  </div>
+                  {(parts.length > 0 || showTransferredDiff) && (
+                    <div
+                      css={css`
+                        font-size: 11px;
+                        color: ${style.textColorSecondary};
+                        line-height: 16px;
+                      `}
+                    >
+                      {parts.join(' · ')}
+                      {showTransferredDiff && (
+                        <span>
+                          {parts.length > 0 ? ' · ' : ''}
+                          {fm(
+                            { id: 'storagePool.usageTransferredHint' },
+                            { size: formatBytes(item.transferredBytes) },
+                          )}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </Col>
           <Col span={12}>
             <div
@@ -782,6 +872,19 @@ export const StoragePoolPage: React.FC = () => {
             ))}
           </Col>
         </Row>
+        {(usage?.total.unaccountedProjects ?? 0) > 0 && (
+          <Alert
+            type="warning"
+            showIcon
+            css={css`
+              margin-top: 12px;
+            `}
+            message={fm(
+              { id: 'storagePool.usageUnaccountedNote' },
+              { count: usage?.total.unaccountedProjects ?? 0 },
+            )}
+          />
+        )}
         <div
           css={css`
             color: ${style.textColorSecondary};

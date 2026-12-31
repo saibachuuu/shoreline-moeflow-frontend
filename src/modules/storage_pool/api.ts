@@ -125,9 +125,11 @@ export interface StoragePoolUsage {
   total: {
     projects: number;
     bytes: number;
+    originBytes?: number;
     coverBytes: number;
     resampleBytes: number;
     outputBytes: number;
+    unaccountedProjects?: number;
   };
   pending: { projects: number; bytes: number };
   migratedProjects: number;
@@ -136,8 +138,20 @@ export interface StoragePoolUsage {
     name: string;
     projects: number;
     bytes: number;
+    originBytes?: number;
+    coverBytes?: number;
+    resampleBytes?: number;
+    outputBytes?: number;
+    transferredBytes?: number;
   }[];
   topProjects: { id: string; name: string; bytes: number }[];
+}
+
+export interface ReconcileUsageResult {
+  updatedProjects: number;
+  updatedFiles: number;
+  updatedOutputs: number;
+  usage: StoragePoolUsage;
 }
 
 const base = '/v1/admin/storage-pool';
@@ -250,6 +264,15 @@ export const getSettings = () =>
 
 export const getUsage = () =>
   camel(request<StoragePoolUsage>({ method: 'GET', url: `${base}/usage` }));
+
+/** 从历史已完成的迁移记录回填文件/导出大小，校准容量统计。 */
+export const reconcileUsage = () =>
+  camel(
+    request<ReconcileUsageResult>({
+      method: 'POST',
+      url: `${base}/reconcile-usage`,
+    }),
+  );
 
 export const updateSettings = (data: {
   scanEnabled?: boolean;
