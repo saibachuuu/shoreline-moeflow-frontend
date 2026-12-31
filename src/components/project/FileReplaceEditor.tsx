@@ -3,7 +3,6 @@ import {
   Alert,
   Badge,
   Button,
-  Drawer,
   Empty,
   Modal,
   Spin,
@@ -381,11 +380,25 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
   return (
     <div
       css={css`
-        flex: auto;
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
         display: flex;
         flex-direction: column;
-        padding: 12px 16px 24px;
-        gap: 14px;
+        overflow: hidden;
+        .FileReplace__Top {
+          flex: none;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          padding: 12px 16px 8px;
+        }
+        .FileReplace__Content {
+          flex: 1 1 0;
+          min-height: 0;
+          overflow-y: auto;
+          padding: 6px 16px 20px;
+        }
         .FileReplace__Toolbar {
           display: flex;
           justify-content: space-between;
@@ -511,37 +524,96 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
           gap: 6px;
           margin-top: 2px;
         }
+        .FileReplace__BottomDock {
+          flex: none;
+          height: 0;
+          opacity: 0;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          background: ${style.backgroundColorLight};
+          border-top: 0 solid ${style.borderColorBase};
+          transition: height 0.22s ease, opacity 0.18s ease;
+        }
+        .FileReplace__BottomDock--open {
+          height: 224px;
+          max-height: 40vh;
+          opacity: 1;
+          border-top-width: 1px;
+          box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+        }
+        .FileReplace__DockHeader {
+          flex: none;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          padding: 8px 16px;
+          border-bottom: 1px solid ${style.borderColorLight};
+        }
+        .FileReplace__DockTitle {
+          font-size: 13px;
+          font-weight: 600;
+          color: ${style.textColor};
+        }
+        .FileReplace__DockHint {
+          font-size: 12px;
+          color: ${style.textColorSecondary};
+          margin-left: 8px;
+          font-weight: 400;
+        }
+        .FileReplace__DockBody {
+          flex: 1 1 0;
+          min-height: 0;
+          display: flex;
+          align-items: stretch;
+          gap: 12px;
+          padding: 10px 16px 12px;
+          overflow-x: auto;
+          overflow-y: hidden;
+        }
         .FileReplace__StagingDrop {
+          flex: 0 0 210px;
           border: 2px dashed ${style.borderColorBase};
           border-radius: 8px;
-          padding: 18px 12px;
+          padding: 12px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
           text-align: center;
           color: ${style.textColorSecondary};
-          margin-bottom: 12px;
           cursor: pointer;
-          transition: border-color 0.15s ease;
+          transition: border-color 0.15s ease, color 0.15s ease;
         }
         .FileReplace__StagingDrop--active {
           border-color: ${style.primaryColor};
           color: ${style.primaryColor};
         }
-        .FileReplace__StagingItem {
+        .FileReplace__StagingStrip {
+          flex: 1;
           display: flex;
-          align-items: center;
+          align-items: stretch;
           gap: 10px;
+          min-width: 0;
+        }
+        .FileReplace__StagingCard {
+          flex: 0 0 138px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
           padding: 8px;
           border: 1px solid ${style.borderColorBase};
-          border-radius: 6px;
-          margin-bottom: 8px;
+          border-radius: 8px;
           cursor: grab;
-          background: ${style.backgroundColorLight};
+          background: var(--component-background, #fff);
         }
         .FileReplace__StagingThumb {
-          width: 44px;
-          height: 44px;
-          object-fit: cover;
+          width: 100%;
+          height: 76px;
+          object-fit: contain;
           border-radius: 4px;
-          flex: none;
+          background: rgba(0, 0, 0, 0.04);
         }
       `}
     >
@@ -565,46 +637,49 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
         }}
       />
 
-      <div className="FileReplace__Toolbar">
-        <div className="FileReplace__TitleGroup">
-          <span className="FileReplace__Title">批量文件替换</span>
-          <Tag color={changedCount > 0 ? 'magenta' : 'default'}>
-            共 {files.length} 页 · 已替换 {Object.keys(replacements).length} 页
-            {deletedIds.size > 0 ? ` · 删除 ${deletedIds.size} 页` : ''}
-          </Tag>
+      <div className="FileReplace__Top">
+        <div className="FileReplace__Toolbar">
+          <div className="FileReplace__TitleGroup">
+            <span className="FileReplace__Title">批量文件替换</span>
+            <Tag color={changedCount > 0 ? 'magenta' : 'default'}>
+              共 {files.length} 页 · 已替换 {Object.keys(replacements).length} 页
+              {deletedIds.size > 0 ? ` · 删除 ${deletedIds.size} 页` : ''}
+            </Tag>
+          </div>
+
+          <div className="FileReplace__Actions">
+            <Badge count={stagingItems.length} size="small">
+              <Button onClick={() => setStagingOpen((open) => !open)}>
+                {stagingOpen ? '收起临时媒体区' : '临时媒体区'}
+              </Button>
+            </Badge>
+            <Button disabled={committing} onClick={handleCancel}>
+              取消
+            </Button>
+            <Button
+              type="primary"
+              loading={committing}
+              disabled={loading || uploadingAny || changedCount === 0}
+              onClick={handleCommit}
+            >
+              提交替换 ({changedCount})
+            </Button>
+          </div>
         </div>
 
-        <div className="FileReplace__Actions">
-          <Badge count={stagingItems.length} size="small">
-            <Button onClick={() => setStagingOpen((open) => !open)}>
-              {stagingOpen ? '收起临时媒体区' : '临时媒体区'}
-            </Button>
-          </Badge>
-          <Button disabled={committing} onClick={handleCancel}>
-            取消
-          </Button>
-          <Button
-            type="primary"
-            loading={committing}
-            disabled={loading || uploadingAny || changedCount === 0}
-            onClick={handleCommit}
-          >
-            提交替换 ({changedCount})
-          </Button>
-        </div>
+        <Alert
+          type="info"
+          showIcon
+          message="直接从电脑文件夹拖入图片到任意页面卡片上方，松开即可自动上传并替换该页（提交前不会覆盖线上文件）；如需先暂存多图再分配，可点击右上角从下方展开「临时媒体区」。"
+        />
       </div>
 
-      <Alert
-        type="info"
-        showIcon
-        message="直接从电脑文件夹拖入图片到任意页面卡片上方，松开即可自动上传并替换该页（提交前不会覆盖线上文件）；如需先暂存多图再分配，可点击右上角打开「临时媒体区」。"
-      />
-
-      <Spin spinning={loading}>
-        {files.length === 0 && !loading ? (
-          <Empty description="当前项目暂无图片文件" />
-        ) : (
-          <div className="FileReplace__Grid">
+      <div className="FileReplace__Content">
+        <Spin spinning={loading}>
+          {files.length === 0 && !loading ? (
+            <Empty description="当前项目暂无图片文件" />
+          ) : (
+            <div className="FileReplace__Grid">
             {files.map((file, index) => {
               const replacement = replacements[file.id];
               const isDeleted = deletedIds.has(file.id);
@@ -751,115 +826,155 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
                 </div>
               );
             })}
-          </div>
-        )}
-      </Spin>
-
-      {/* 默认隐藏的临时媒体区抽屉 */}
-      <Drawer
-        title={`临时媒体区 (${stagingItems.length})`}
-        placement="right"
-        width={340}
-        open={stagingOpen}
-        onClose={() => setStagingOpen(false)}
-        mask={false}
-      >
-        <div
-          className={`FileReplace__StagingDrop ${
-            dragOverStaging ? 'FileReplace__StagingDrop--active' : ''
-          }`}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragOverStaging(true);
-          }}
-          onDragLeave={() => setDragOverStaging(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragOverStaging(false);
-            const dropped = e.dataTransfer.files
-              ? Array.from(e.dataTransfer.files)
-              : [];
-            if (dropped.length > 0) {
-              uploadToStagingOnly(dropped);
-            }
-          }}
-        >
-          <Upload
-            accept="image/*"
-            multiple
-            showUploadList={false}
-            beforeUpload={(file, fileList) => {
-              if (file === fileList[0]) {
-                uploadToStagingOnly(fileList);
-              }
-              return false;
-            }}
-          >
-            <Button type="link">点击选择或拖入多张图片暂存</Button>
-          </Upload>
-          <div style={{ fontSize: 12 }}>
-            将暂存图拖到任意页面卡片即可绑定替换
-          </div>
-        </div>
-
-        <Spin spinning={stagingUploadingCount > 0}>
-          {stagingItems.length === 0 ? (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description="暂无暂存图片"
-            />
-          ) : (
-            stagingItems.map((item) => (
-              <div
-                key={item.stagedId}
-                className="FileReplace__StagingItem"
-                draggable
-                onDragStart={(e) => {
-                  e.dataTransfer.setData(
-                    'application/x-moeflow-staged',
-                    item.stagedId,
-                  );
-                }}
-              >
-                <img
-                  className="FileReplace__StagingThumb"
-                  src={item.previewUrl}
-                  alt={item.name}
-                />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontSize: 13,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {item.name}
-                  </div>
-                  <div
-                    style={{ fontSize: 11, color: style.textColorSecondary }}
-                  >
-                    {item.fileSize} KB · 拖到卡片使用
-                  </div>
-                </div>
-                <Button
-                  size="small"
-                  type="link"
-                  danger
-                  onClick={() =>
-                    setStagingItems((prev) =>
-                      prev.filter((x) => x.stagedId !== item.stagedId),
-                    )
-                  }
-                >
-                  移除
-                </Button>
-              </div>
-            ))
+            </div>
           )}
         </Spin>
-      </Drawer>
+      </div>
+
+      {/* 默认隐藏的底部临时媒体区：展开时从下方弹出并将上方卡片区整体推上去，不遮挡卡片 */}
+      <div
+        className={`FileReplace__BottomDock ${
+          stagingOpen ? 'FileReplace__BottomDock--open' : ''
+        }`}
+        aria-hidden={!stagingOpen}
+      >
+        <div className="FileReplace__DockHeader">
+          <div>
+            <span className="FileReplace__DockTitle">
+              临时媒体区 ({stagingItems.length})
+            </span>
+            <span className="FileReplace__DockHint">
+              拖入图片暂存，或直接把暂存卡片拖到上方任意页面完成替换
+            </span>
+          </div>
+          <Button
+            size="small"
+            type="link"
+            onClick={() => setStagingOpen(false)}
+          >
+            收起
+          </Button>
+        </div>
+
+        <div className="FileReplace__DockBody">
+          <div
+            className={`FileReplace__StagingDrop ${
+              dragOverStaging ? 'FileReplace__StagingDrop--active' : ''
+            }`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOverStaging(true);
+            }}
+            onDragLeave={() => setDragOverStaging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOverStaging(false);
+              const dropped = e.dataTransfer.files
+                ? Array.from(e.dataTransfer.files)
+                : [];
+              if (dropped.length > 0) {
+                uploadToStagingOnly(dropped);
+              }
+            }}
+          >
+            <Upload
+              accept="image/*"
+              multiple
+              showUploadList={false}
+              beforeUpload={(file, fileList) => {
+                if (file === fileList[0]) {
+                  uploadToStagingOnly(fileList);
+                }
+                return false;
+              }}
+            >
+              <Button size="small" type="link">
+                点击选择或拖入图片暂存
+              </Button>
+            </Upload>
+            <div style={{ fontSize: 11 }}>支持批量拖入</div>
+          </div>
+
+          <Spin spinning={stagingUploadingCount > 0} wrapperClassName="FileReplace__StagingStrip">
+            <div className="FileReplace__StagingStrip">
+              {stagingItems.length === 0 ? (
+                <div
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: style.textColorSecondary,
+                    fontSize: 13,
+                  }}
+                >
+                  暂无暂存图片
+                </div>
+              ) : (
+                stagingItems.map((item) => (
+                  <div
+                    key={item.stagedId}
+                    className="FileReplace__StagingCard"
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData(
+                        'application/x-moeflow-staged',
+                        item.stagedId,
+                      );
+                    }}
+                  >
+                    <img
+                      className="FileReplace__StagingThumb"
+                      src={item.previewUrl}
+                      alt={item.name}
+                    />
+                    <Tooltip title={item.name}>
+                      <div
+                        style={{
+                          fontSize: 12,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                          marginTop: 4,
+                        }}
+                      >
+                        {item.name}
+                      </div>
+                    </Tooltip>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        marginTop: 2,
+                      }}
+                    >
+                      <span
+                        style={{ fontSize: 11, color: style.textColorSecondary }}
+                      >
+                        {item.fileSize} KB
+                      </span>
+                      <Button
+                        size="small"
+                        type="link"
+                        danger
+                        style={{ padding: 0, height: 'auto', fontSize: 11 }}
+                        onClick={() =>
+                          setStagingItems((prev) =>
+                            prev.filter((x) => x.stagedId !== item.stagedId),
+                          )
+                        }
+                      >
+                        移除
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </Spin>
+        </div>
+      </div>
     </div>
   );
 };
