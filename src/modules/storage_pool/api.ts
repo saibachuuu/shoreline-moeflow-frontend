@@ -269,4 +269,8 @@ export const updateSettings = (data: {
 
 /** 手动巡查一次。**不受开关限制** —— 这是「关掉自动、偶尔手动」的用法。 */
 export const runScanOnce = () =>
-  request<{ message: string }>({ method: 'POST', url: `${base}/scan` });
+  request<{ message: string }>({
+    method: 'POST',
+    url: `${base}/scan`,
+    data: { force: true },
+  });
