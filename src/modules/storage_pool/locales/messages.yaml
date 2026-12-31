@@ -267,6 +267,12 @@ storagePool.usage:
 storagePool.usageTotal:
   zhCn: 项目占用合计
   en: Total project size
+storagePool.usageCover:
+  zhCn: 其中封面缩略图
+  en: Cover thumbnails
+storagePool.usageResample:
+  zhCn: 其中采样预览图
+  en: Resampled previews
 storagePool.usageDerived:
   zhCn: 其中缩略图
   en: Thumbnails

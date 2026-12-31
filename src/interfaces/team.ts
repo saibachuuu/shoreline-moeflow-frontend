@@ -27,6 +27,10 @@ export interface Team {
   proofreadMarkerOpacity?: number;
   /** 团队内项目默认的导出人员名单植入页序号（null=未设置）。 */
   staffListPage?: number | null;
+  /** 团队内新建项目默认的源语言 code（null=使用系统默认）。 */
+  defaultSourceLanguage?: string | null;
+  /** 团队内新建项目默认的目标语言 code 列表（空数组=使用系统默认）。 */
+  defaultTargetLanguages?: string[];
   createTime: string;
   editTime: string;
   joined?: boolean;

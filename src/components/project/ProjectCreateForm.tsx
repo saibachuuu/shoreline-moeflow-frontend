@@ -1,6 +1,6 @@
 import { css } from '@emotion/core';
 import { Button, Form as AntdForm, Input, message, Modal, Upload } from 'antd';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { Form, FormItem, RoleRadioGroup, TypeRadioGroup } from '@/components';
 import { LanguageSelect } from './LanguageSelect';
@@ -48,16 +48,43 @@ export const ProjectCreateForm: FC<ProjectCreateFormProps> = ({
   const currentProjectSet = useSelector(
     (state: AppState) => state.projectSet.currentProjectSet,
   ) as UserProjectSet;
-  const [disableSourceLanugageIDs, setDisableSourceLanugageIDs] = useState(
-    configs.default.project.targetLanguageCodes,
+  const defaultSourceLanguage =
+    currentTeam?.defaultSourceLanguage ||
+    configs.default.project.sourceLanugageCode;
+  const defaultTargetLanguages =
+    currentTeam?.defaultTargetLanguages &&
+    currentTeam.defaultTargetLanguages.length > 0
+      ? currentTeam.defaultTargetLanguages
+      : configs.default.project.targetLanguageCodes;
+  const [disableSourceLanugageIDs, setDisableSourceLanugageIDs] = useState<
+    readonly string[]
+  >(defaultTargetLanguages);
+  const [disableTargetLanugageIDs, setDisableTargetLanugageIDs] = useState<
+    readonly string[]
+  >([defaultSourceLanguage]);
+  const [supportLabelplusTXT, setSupportLabelplusTXT] = useState(
+    defaultTargetLanguages.length <= 1,
   );
-  const [disableTargetLanugageIDs, setDisableTargetLanugageIDs] = useState([
-    configs.default.project.sourceLanugageCode,
-  ]);
-  const [supportLabelplusTXT, setSupportLabelplusTXT] = useState(true);
   const [labelplusTXT, setLabelplusTXT] = useState<string>();
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [formFinishValues, setFormFinishValues] = useState<any>();
+
+  const defaultTargetLanguagesKey = defaultTargetLanguages.join(',');
+  useEffect(() => {
+    if (!form.isFieldsTouched(['sourceLanguage', 'targetLanguages'])) {
+      form.setFieldsValue({
+        sourceLanguage: defaultSourceLanguage,
+        targetLanguages: [...defaultTargetLanguages],
+      });
+      setDisableTargetLanugageIDs([defaultSourceLanguage]);
+      setDisableSourceLanugageIDs(defaultTargetLanguages);
+      setSupportLabelplusTXT(defaultTargetLanguages.length <= 1);
+      if (defaultTargetLanguages.length > 1) {
+        setLabelplusTXT(undefined);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentTeam?.id, defaultSourceLanguage, defaultTargetLanguagesKey]);
 
   const showFinishModal = (values: any) => {
     setFormFinishValues(values);
@@ -164,8 +191,8 @@ export const ProjectCreateForm: FC<ProjectCreateFormProps> = ({
         initialValues={{
           intro: '',
           projectSet: currentProjectSet.id,
-          sourceLanguage: configs.default.project.sourceLanugageCode,
-          targetLanguages: configs.default.project.targetLanguageCodes,
+          sourceLanguage: defaultSourceLanguage,
+          targetLanguages: [...defaultTargetLanguages],
         }}
         requiredMark={false}
         onValuesChange={(values) => {

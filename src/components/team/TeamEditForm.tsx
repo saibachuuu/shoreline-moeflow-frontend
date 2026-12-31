@@ -4,7 +4,9 @@ import React, { useEffect, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useDispatch, useSelector } from 'react-redux';
 import { Form, FormItem, TypeRadioGroup } from '@/components';
+import { LanguageSelect } from '@/components/project/LanguageSelect';
 import api from '@/apis';
+import { configs } from '@/configs';
 import { GROUP_ALLOW_APPLY_TYPE, TEAM_PERMISSION } from '@/constants';
 import { FC, UserTeam } from '@/interfaces';
 import { AppState } from '@/store';
@@ -33,12 +35,41 @@ export const TeamEditForm: FC<TeamEditFormProps> = ({ className }) => {
   const [isAllowApply, setIsAllowApply] = useState(
     currentTeam.allowApplyType !== GROUP_ALLOW_APPLY_TYPE.NONE,
   );
+  const effectiveDefaultSource =
+    currentTeam.defaultSourceLanguage ||
+    configs.default.project.sourceLanugageCode;
+  const effectiveDefaultTargets =
+    currentTeam.defaultTargetLanguages &&
+    currentTeam.defaultTargetLanguages.length > 0
+      ? currentTeam.defaultTargetLanguages
+      : [...configs.default.project.targetLanguageCodes];
+  const [disableSourceLanguageIDs, setDisableSourceLanguageIDs] = useState<
+    readonly string[]
+  >(effectiveDefaultTargets);
+  const [disableTargetLanguageIDs, setDisableTargetLanguageIDs] = useState<
+    readonly string[]
+  >([effectiveDefaultSource]);
   // 只有团队创建者可以维护项目名称黑名单。
   const isCreator = (currentTeam as any).baseTag === 'creator';
 
   // id 改变时，获取初始值
   useEffect(() => {
-    form.setFieldsValue(toLowerCamelCase(currentTeam));
+    const normalized = toLowerCamelCase(currentTeam);
+    const defaultSource =
+      normalized.defaultSourceLanguage ||
+      configs.default.project.sourceLanugageCode;
+    const defaultTargets =
+      normalized.defaultTargetLanguages &&
+      normalized.defaultTargetLanguages.length > 0
+        ? normalized.defaultTargetLanguages
+        : [...configs.default.project.targetLanguageCodes];
+    form.setFieldsValue({
+      ...normalized,
+      defaultSourceLanguage: defaultSource,
+      defaultTargetLanguages: defaultTargets,
+    });
+    setDisableSourceLanguageIDs(defaultTargets);
+    setDisableTargetLanguageIDs([defaultSource]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentTeam.id]);
 
@@ -117,6 +148,16 @@ export const TeamEditForm: FC<TeamEditFormProps> = ({ className }) => {
               values.allowApplyType !== GROUP_ALLOW_APPLY_TYPE.NONE,
             );
           }
+          if (values.defaultSourceLanguage !== undefined) {
+            setDisableTargetLanguageIDs(
+              values.defaultSourceLanguage
+                ? [values.defaultSourceLanguage]
+                : [],
+            );
+          }
+          if (values.defaultTargetLanguages !== undefined) {
+            setDisableSourceLanguageIDs(values.defaultTargetLanguages || []);
+          }
         }}
       >
         <FormItem
@@ -189,6 +230,38 @@ export const TeamEditForm: FC<TeamEditFormProps> = ({ className }) => {
             placeholder={formatMessage({ id: 'site.staffListPagePlaceholder' })}
             style={{ width: '100%' }}
             disabled={!can(currentTeam, TEAM_PERMISSION.CHANGE)}
+          />
+        </FormItem>
+        <FormItem
+          name="defaultSourceLanguage"
+          label={formatMessage({ id: 'team.defaultSourceLanguage' })}
+          rules={[
+            {
+              required: true,
+              message: formatMessage({ id: 'form.selectRequired' }),
+            },
+          ]}
+        >
+          <LanguageSelect
+            disabled={!can(currentTeam, TEAM_PERMISSION.CHANGE)}
+            disabledLanguageIDs={disableSourceLanguageIDs}
+          />
+        </FormItem>
+        <FormItem
+          name="defaultTargetLanguages"
+          label={formatMessage({ id: 'team.defaultTargetLanguages' })}
+          extra={formatMessage({ id: 'team.defaultLanguageTip' })}
+          rules={[
+            {
+              required: true,
+              message: formatMessage({ id: 'form.selectRequired' }),
+            },
+          ]}
+        >
+          <LanguageSelect
+            mode="multiple"
+            disabled={!can(currentTeam, TEAM_PERMISSION.CHANGE)}
+            disabledLanguageIDs={disableTargetLanguageIDs}
           />
         </FormItem>
         <FormItem

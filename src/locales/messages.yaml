@@ -478,6 +478,15 @@ site.staffListPagePlaceholder:
 site.staffListPageInvalid:
   zhCn: 请输入非零整数（如 1 或 -1）
   en: Please enter a non-zero integer (e.g. 1 or -1)
+team.defaultSourceLanguage:
+  zhCn: 新建项目默认源语言
+  en: Default project source language
+team.defaultTargetLanguages:
+  zhCn: 新建项目默认目标语言
+  en: Default project target languages
+team.defaultLanguageTip:
+  zhCn: 在团队内新建项目时表单默认选中的语言
+  en: Default languages pre-selected when creating a project in this team
 site.projectNameBlocklistLabel:
   zhCn: 项目名称黑名单
   en: Project name blocklist
