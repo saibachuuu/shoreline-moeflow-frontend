@@ -116,6 +116,7 @@ export const ProjectItem: FC<ProjectItemProps> = ({
           border-color 100ms;
         border: 1px solid ${style.borderColorLight};
         ${cardClickEffect()};
+        cursor: default;
         background-color: ${style.backgroundColorLight};
         color: ${style.textColor};
         padding: 3px ${style.paddingBase - 5}px 0;
@@ -132,8 +133,8 @@ export const ProjectItem: FC<ProjectItemProps> = ({
         .ProjectItem__WorkingBar {
           display: flex;
           align-items: center;
-          margin-top: 4px;
-          margin-bottom: 2px;
+          margin-top: 0;
+          margin-bottom: 6px;
         }
         &.ProjectItem--completed::after,
         &.ProjectItem--cleared::after {
@@ -255,6 +256,9 @@ export const ProjectItem: FC<ProjectItemProps> = ({
           margin-right: -8px;
           ${clickEffect()};
         }
+        .ProjectItem__BottomButton--join {
+          cursor: pointer;
+        }
         .ProjectItem__BottomButtonIcon {
           margin-right: 3px;
         }
@@ -289,11 +293,6 @@ export const ProjectItem: FC<ProjectItemProps> = ({
                 ? formatMessage({ id: 'projectSet.default' })
                 : project.projectSet.name}
             </div>
-          </div>
-        )}
-        {isWorking && (
-          <div className="ProjectItem__WorkingBar">
-            <EditingStatusBadge presence={presence} />
           </div>
         )}
         <div className="ProjectItem__Name">
@@ -378,13 +377,18 @@ export const ProjectItem: FC<ProjectItemProps> = ({
                 {formatMessage({ id: 'site.setting' })}
               </div>
             ) : (
-              <div className="ProjectItem__BottomButton">
+              <div className="ProjectItem__BottomButton ProjectItem__BottomButton--join">
                 <Icon className="ProjectItem__BottomButtonIcon" icon="plus" />
                 {formatMessage({ id: 'site.join' })}
               </div>
             )}
           </div>
         </div>
+        {isWorking && (
+          <div className="ProjectItem__WorkingBar">
+            <EditingStatusBadge presence={presence} />
+          </div>
+        )}
       </div>
     </div>
   );
