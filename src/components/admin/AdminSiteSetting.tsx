@@ -396,7 +396,7 @@ export const AdminSiteSetting: FC<AdminSiteSettingProps> = ({ className }) => {
                 <Tag color="blue">{storageOverview.keyPrefix || '(无)'}</Tag>
                 <div
                   css={css`
-                    color: #8c8c8c;
+                    color: ${style.textColorSecondary};
                     font-size: 12px;
                     margin-top: 4px;
                   `}

@@ -160,6 +160,12 @@ const App: React.FC = () => {
 
           /* Ant Design 组件适配 */
           [data-theme='dark'] .ant-typography,
+          [data-theme='dark'] h1,
+          [data-theme='dark'] h2,
+          [data-theme='dark'] h3,
+          [data-theme='dark'] h4,
+          [data-theme='dark'] h5,
+          [data-theme='dark'] h6,
           [data-theme='dark'] .ant-typography h1,
           [data-theme='dark'] .ant-typography h2,
           [data-theme='dark'] .ant-typography h3,
@@ -173,6 +179,35 @@ const App: React.FC = () => {
           }
           [data-theme='dark'] .ant-card-head {
             border-bottom-color: #2e2e34;
+            color: rgba(255, 255, 255, 0.85);
+          }
+          [data-theme='dark'] .ant-descriptions-title {
+            color: rgba(255, 255, 255, 0.85);
+          }
+          [data-theme='dark'] .ant-descriptions-bordered .ant-descriptions-view {
+            border-color: #2e2e34;
+          }
+          [data-theme='dark'] .ant-descriptions-bordered .ant-descriptions-row {
+            border-bottom-color: #2e2e34;
+          }
+          [data-theme='dark']
+            .ant-descriptions-bordered
+            .ant-descriptions-item-label,
+          [data-theme='dark']
+            .ant-descriptions-bordered
+            .ant-descriptions-item-content {
+            border-right-color: #2e2e34;
+          }
+          [data-theme='dark']
+            .ant-descriptions-bordered
+            .ant-descriptions-item-label {
+            background-color: #26262a;
+            color: rgba(255, 255, 255, 0.75);
+          }
+          [data-theme='dark'] .ant-descriptions-item-label {
+            color: rgba(255, 255, 255, 0.75);
+          }
+          [data-theme='dark'] .ant-descriptions-item-content {
             color: rgba(255, 255, 255, 0.85);
           }
           [data-theme='dark'] .ant-list-item {
