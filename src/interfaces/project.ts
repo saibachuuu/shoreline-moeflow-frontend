@@ -1,4 +1,6 @@
 import { APIProject } from '../apis/project';
 
 // 项目
-export interface Project extends APIProject {}
+export interface Project extends APIProject {
+  coverUrl?: string | null;
+}

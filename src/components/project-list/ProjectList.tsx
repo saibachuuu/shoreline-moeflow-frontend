@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useDispatch, useSelector } from 'react-redux';
 import { useHistory, useRouteMatch } from 'react-router-dom';
-import { EmptyTip, Icon, List } from '@/components';
+import { EmptyTip, Icon, List, Tooltip } from '@/components';
 import { ProjectItem } from './ProjectItem';
 import api, { resultTypes } from '@/apis';
 import { PROJECT_STATUS, normalizeProjectStatus } from '@/constants';
@@ -18,6 +18,7 @@ import {
   setProjects,
   resetProjectsState,
   setProjectsState,
+  setShowProjectThumbnails,
 } from '@/store/project/slice';
 import style from '@/style';
 import { toLowerCamelCase } from '@/utils';
@@ -77,6 +78,9 @@ export const ProjectList: FC<ProjectListProps> = ({
   );
   const status = useSelector(
     (state: AppState) => state.project.projectsState.status,
+  );
+  const showProjectThumbnails = useSelector(
+    (state: AppState) => state.project.showProjectThumbnails,
   );
 
   const [showWorkerSearch, setShowWorkerSearch] = useState(false);
@@ -452,6 +456,25 @@ export const ProjectList: FC<ProjectListProps> = ({
           font-weight: bold;
           background: ${style.backgroundColorLight};
         }
+        .ProjectList__SearchLeftButtons {
+          display: flex;
+          align-items: center;
+          height: 45px;
+        }
+        .ProjectList__SearchActionButton {
+          width: 36px;
+          height: 45px;
+          flex: none;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          color: ${style.textColorSecondary};
+          cursor: pointer;
+          ${clickEffect()};
+        }
+        .ProjectList__SearchActionButton--active {
+          color: ${style.primaryColor};
+        }
       `}
       className={classNames(['ProjectList', className])}
       onChange={handleChange}
@@ -464,6 +487,7 @@ export const ProjectList: FC<ProjectListProps> = ({
         <ProjectItem
           from={from}
           project={project}
+          showThumbnail={showProjectThumbnails}
           activePresence={
             activePresenceMap[project.id] || project.activePresence
           }
@@ -515,20 +539,38 @@ export const ProjectList: FC<ProjectListProps> = ({
       searchRightButton={searchRightButton}
       onSearchRightButtonClick={onSearchRightButtonClick}
       searchLeftButton={
-        from === 'team' ? (
-          <Icon
-            icon="user-check"
-            css={
-              activeWorkerSearch &&
-              css`
-                color: ${style.primaryColor} !important;
-              `
-            }
-          />
-        ) : undefined
-      }
-      onSearchLeftButtonClick={
-        from === 'team' ? handleWorkerSearchToggle : undefined
+        <div className="ProjectList__SearchLeftButtons">
+          <Tooltip
+            title={formatMessage({
+              id: showProjectThumbnails
+                ? 'project.hideThumbnails'
+                : 'project.showThumbnails',
+            })}
+            placement="bottom"
+          >
+            <div
+              className={classNames('ProjectList__SearchActionButton', {
+                'ProjectList__SearchActionButton--active':
+                  showProjectThumbnails,
+              })}
+              onClick={() =>
+                dispatch(setShowProjectThumbnails(!showProjectThumbnails))
+              }
+            >
+              <Icon icon="image" />
+            </div>
+          </Tooltip>
+          {from === 'team' && (
+            <div
+              className={classNames('ProjectList__SearchActionButton', {
+                'ProjectList__SearchActionButton--active': activeWorkerSearch,
+              })}
+              onClick={handleWorkerSearchToggle}
+            >
+              <Icon icon="user-check" />
+            </div>
+          )}
+        </div>
       }
       defaultPage={defaultPage}
       onPageChange={(page) => {
@@ -739,7 +781,11 @@ export const ProjectList: FC<ProjectListProps> = ({
           {currentProject &&
             !projects.find((project) => project.id === currentProject.id) && (
               <div className="ProjectList__CurrentProject">
-                <ProjectItem from={from} project={currentProject} />
+                <ProjectItem
+                  from={from}
+                  project={currentProject}
+                  showThumbnail={showProjectThumbnails}
+                />
                 <div className="ProjectList__CurrentProjectTip">
                   {formatMessage({ id: 'project.current' })}
                 </div>

@@ -23,6 +23,7 @@ import { AppState } from '@/store';
 import { clearCurrentProjectSet } from '@/store/projectSet/slice';
 import { clearCurrentTeam } from '@/store/team/slice';
 import style from '../style';
+import { PROJECT_THUMBNAIL_EXTRA_WIDTH } from '@/components/project-list/ProjectItem';
 import Project from './Project';
 
 /** 我参与的项目的属性接口 */
@@ -38,6 +39,9 @@ const MyProject: FC<MyProjectProps> = () => {
   const dispatch = useDispatch();
   useTitle(); // 设置标题
   const platform = useSelector((state: AppState) => state.site.platform);
+  const showProjectThumbnails = useSelector(
+    (state: AppState) => state.project.showProjectThumbnails,
+  );
   const isMobile = platform === 'mobile';
   const projectList = (
     <div className="MyProject__List">
@@ -91,7 +95,8 @@ const MyProject: FC<MyProjectProps> = () => {
           flex: none;
           display: flex;
           flex-direction: column;
-          width: 265px;
+          width: ${showProjectThumbnails ? 265 + PROJECT_THUMBNAIL_EXTRA_WIDTH : 265}px;
+          transition: width 180ms ease;
           overflow: hidden;
           border-right: 1px solid ${style.borderColorLight};
           .List__SearchInputWrapper {

@@ -852,6 +852,8 @@
   "project.action.staff": "member list",
   "project.action.setting": "project settings",
   "project.refreshEditTimeToTop": "Refresh edit time to pin to top",
+  "project.showThumbnails": "Show project thumbnails",
+  "project.hideThumbnails": "Hide project thumbnails",
   "project.action.translation": "translation",
   "project.editingSingleWithAction": "{name} editing {target}",
   "project.editingMultipleWithAction": "{names} editing {target}",

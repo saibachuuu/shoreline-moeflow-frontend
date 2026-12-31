@@ -76,7 +76,8 @@ export const ListSearchInput: FC<ListSearchInputProps> = ({
           }
         }
         .left-button {
-          width: 45px;
+          width: ${onLeftButtonClick ? '45px' : 'auto'};
+          min-width: 45px;
           height: 45px;
           flex: none;
           display: flex;

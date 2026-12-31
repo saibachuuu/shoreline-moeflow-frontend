@@ -2,6 +2,19 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { PROJECT_STATUS } from '@/constants';
 import { Project } from '@/interfaces';
 
+const SHOW_THUMBNAILS_STORAGE_KEY = 'moeflow_show_project_thumbnails';
+
+function loadShowProjectThumbnails(): boolean {
+  try {
+    const saved = window.localStorage.getItem(SHOW_THUMBNAILS_STORAGE_KEY);
+    if (saved === 'false') return false;
+    if (saved === 'true') return true;
+  } catch {
+    // ignore storage errors
+  }
+  return true;
+}
+
 export interface ProjectsState {
   page: number;
   word: string;
@@ -12,6 +25,7 @@ export interface ProjectState {
   readonly currentProject?: Project;
   readonly projects: Project[];
   readonly projectsState: ProjectsState;
+  readonly showProjectThumbnails: boolean;
 }
 
 export const initialState: ProjectState = {
@@ -22,6 +36,7 @@ export const initialState: ProjectState = {
     scrollTop: 0,
     status: PROJECT_STATUS.NORMAL,
   },
+  showProjectThumbnails: loadShowProjectThumbnails(),
 };
 const slice = createSlice({
   name: 'project',
@@ -91,6 +106,17 @@ const slice = createSlice({
     resetProjectsState(state) {
       state.projectsState = initialState.projectsState;
     },
+    setShowProjectThumbnails(state, action: PayloadAction<boolean>) {
+      state.showProjectThumbnails = action.payload;
+      try {
+        window.localStorage.setItem(
+          SHOW_THUMBNAILS_STORAGE_KEY,
+          action.payload ? 'true' : 'false',
+        );
+      } catch {
+        // ignore storage errors
+      }
+    },
   },
 });
 
@@ -106,5 +132,6 @@ export const {
   increaseCurrentProjectTargetCount,
   setProjectsState,
   resetProjectsState,
+  setShowProjectThumbnails,
 } = slice.actions;
 export default slice.reducer;

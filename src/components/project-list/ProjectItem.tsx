@@ -1,6 +1,6 @@
 import { css } from '@emotion/core';
 import classNames from 'classnames';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { useDispatch, useSelector } from 'react-redux';
 import { useHistory, useLocation, useRouteMatch } from 'react-router-dom';
@@ -29,10 +29,16 @@ import {
   resolveLocalAction,
 } from '@/utils/projectPresence';
 
+export const PROJECT_THUMBNAIL_WIDTH = 76;
+export const PROJECT_THUMBNAIL_GAP = 10;
+export const PROJECT_THUMBNAIL_EXTRA_WIDTH =
+  PROJECT_THUMBNAIL_WIDTH + PROJECT_THUMBNAIL_GAP;
+
 interface ProjectItemProps {
   from: 'team' | 'user';
   project: Project;
   activePresence?: ProjectActivePresence | null;
+  showThumbnail?: boolean;
   className?: string;
 }
 
@@ -40,8 +46,10 @@ export const ProjectItem: FC<ProjectItemProps> = ({
   from,
   project,
   activePresence,
+  showThumbnail = false,
   className,
 }) => {
+  const [thumbFailed, setThumbFailed] = useState(false);
   const { formatMessage } = useIntl();
   const { url } = useRouteMatch();
   const location = useLocation();
@@ -96,6 +104,7 @@ export const ProjectItem: FC<ProjectItemProps> = ({
         'ProjectItem--completed': status === PROJECT_STATUS.COMPLETED,
         'ProjectItem--cleared': status === PROJECT_STATUS.CLEARED,
         'ProjectItem--working': isWorking,
+        'ProjectItem--withThumb': showThumbnail,
       })}
       css={css`
         position: relative;
@@ -152,9 +161,37 @@ export const ProjectItem: FC<ProjectItemProps> = ({
           pointer-events: none;
           z-index: 5;
         }
+        &.ProjectItem--withThumb {
+          display: flex;
+          align-items: stretch;
+          gap: ${PROJECT_THUMBNAIL_GAP}px;
+        }
+        .ProjectItem__Thumb {
+          position: relative;
+          z-index: 3;
+          flex: 0 0 ${PROJECT_THUMBNAIL_WIDTH}px;
+          width: ${PROJECT_THUMBNAIL_WIDTH}px;
+          min-height: 88px;
+          margin: 5px 0 8px;
+          border-radius: 6px;
+          overflow: hidden;
+          background: rgba(128, 128, 128, 0.1);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: ${style.textColorSecondaryLighter};
+        }
+        .ProjectItem__ThumbImg {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+        }
         .ProjectItem__Content {
           position: relative;
           z-index: 3;
+          flex: 1;
+          min-width: 0;
         }
         .ProjectItem__Belong {
           width: 100%;
@@ -224,6 +261,21 @@ export const ProjectItem: FC<ProjectItemProps> = ({
       `}
       onClick={handleClick}
     >
+      {showThumbnail && (
+        <div className="ProjectItem__Thumb">
+          {project.coverUrl && !thumbFailed ? (
+            <img
+              className="ProjectItem__ThumbImg"
+              src={project.coverUrl}
+              alt={project.name}
+              loading="lazy"
+              onError={() => setThumbFailed(true)}
+            />
+          ) : (
+            <Icon icon="image" style={{ width: '22px', height: '22px' }} />
+          )}
+        </div>
+      )}
       <div className="ProjectItem__Content">
         {from === 'user' && (
           <div className="ProjectItem__Belong">

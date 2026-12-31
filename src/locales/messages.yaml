@@ -2588,6 +2588,12 @@ project.action.setting:
 project.refreshEditTimeToTop:
   zhCn: 刷新编辑时间以置顶
   en: Refresh edit time to pin to top
+project.showThumbnails:
+  zhCn: 显示项目缩略图
+  en: Show project thumbnails
+project.hideThumbnails:
+  zhCn: 隐藏项目缩略图
+  en: Hide project thumbnails
 project.action.translation:
   zhCn: 翻译文本
   en: translation

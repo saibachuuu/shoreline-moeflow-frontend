@@ -27,6 +27,7 @@ import { AppState } from '@/store';
 import { setCurrentProjectSetSaga } from '@/store/projectSet/slice';
 import style from '../style';
 import { can } from '@/utils/user';
+import { PROJECT_THUMBNAIL_EXTRA_WIDTH } from '@/components/project-list/ProjectItem';
 import Project from './Project';
 import { ProjectCreateForm } from '@/components/project/ProjectCreateForm';
 import { ProjectImportForm } from '@/components/project/ProjectImportForm';
@@ -41,6 +42,9 @@ const ProjectSet: FC<ProjectSetProps> = () => {
   const { formatMessage } = useIntl(); // i18n
   useTitle(); // 设置标题
   const platform = useSelector((state: AppState) => state.site.platform);
+  const showProjectThumbnails = useSelector(
+    (state: AppState) => state.project.showProjectThumbnails,
+  );
   const isMobile = platform === 'mobile';
   const dispatch = useDispatch();
   const { projectSetID } = useParams() as { projectSetID: string };
@@ -82,7 +86,8 @@ const ProjectSet: FC<ProjectSetProps> = () => {
           flex: none;
           display: flex;
           flex-direction: column;
-          width: 265px;
+          width: ${showProjectThumbnails ? 265 + PROJECT_THUMBNAIL_EXTRA_WIDTH : 265}px;
+          transition: width 180ms ease;
           border-right: 1px solid ${style.borderColorLight};
           .ProjectSet__ListItemTitle {
             align-items: center;
