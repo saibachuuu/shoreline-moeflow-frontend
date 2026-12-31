@@ -7,13 +7,14 @@ import {
   Input,
   InputNumber,
   Modal,
+  Popover,
   Radio,
   Select,
   Spin,
-  Tag,
   Tooltip,
   message,
 } from 'antd';
+import { InfoCircleOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import { useEffect, useMemo, useState } from 'react';
 import { api, resultTypes } from '@/apis';
@@ -25,8 +26,11 @@ import {
   BatchRenameOptions,
   computeBatchRenamePreviews,
   DEFAULT_BATCH_RENAME_OPTIONS,
+  hasRandomPlaceholder,
   RenameApplyTo,
   RenameTextFormat,
+  REPLACE_PLACEHOLDER_GROUPS,
+  SEARCH_REGEX_HELP_ITEMS,
 } from '@/utils/batchRename';
 
 interface Props {
@@ -59,16 +63,25 @@ export const BatchRenameModal = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingValue, setEditingValue] = useState('');
   const [filter, setFilter] = useState<PreviewFilter>('all');
+  const [searchHelpOpen, setSearchHelpOpen] = useState(false);
+  const [replaceHelpOpen, setReplaceHelpOpen] = useState(false);
+  const [sessionDate, setSessionDate] = useState<Date>(() => new Date());
 
   useEffect(() => {
     if (!visible) return;
     let active = true;
     const source = axios.CancelToken.source();
     setLoading(true);
-    setOptions(DEFAULT_BATCH_RENAME_OPTIONS);
+    setOptions({
+      ...DEFAULT_BATCH_RENAME_OPTIONS,
+      randomSeed: Date.now(),
+    });
+    setSessionDate(new Date());
     setManualOverrides(new Map());
     setEditingId(null);
     setFilter('all');
+    setSearchHelpOpen(false);
+    setReplaceHelpOpen(false);
 
     api.file
       .getBatchRenameSnapshot(projectID, { cancelToken: source.token })
@@ -118,8 +131,9 @@ export const BatchRenameModal = ({
         checkedIds,
         options,
         manualOverrides,
+        sessionDate,
       ),
-    [files, checkedIds, options, manualOverrides],
+    [files, checkedIds, options, manualOverrides, sessionDate],
   );
 
   const stats = useMemo(() => {
@@ -151,6 +165,14 @@ export const BatchRenameModal = ({
     setOptions((prev) => ({ ...prev, [key]: value }));
   };
 
+  const insertSearchToken = (token: string) => {
+    setOptions((prev) => ({
+      ...prev,
+      useRegex: true,
+      search: prev.search + token,
+    }));
+  };
+
   const insertToken = (token: string) => {
     setOptions((prev) => ({
       ...prev,
@@ -161,10 +183,10 @@ export const BatchRenameModal = ({
   const applySequentialTemplate = () => {
     setOptions((prev) => ({
       ...prev,
-      search: '.*',
-      replace: '${index}',
+      search: '(.*)',
+      replace: '${}',
       useRegex: true,
-      matchAll: true,
+      matchAll: false,
       applyTo: 'filename',
     }));
   };
@@ -311,16 +333,17 @@ export const BatchRenameModal = ({
             gap: 8px;
             margin-top: 6px;
           }
-          .BatchRename__TokenBar {
+          .BatchRename__InputRow {
             display: flex;
-            flex-wrap: wrap;
+            align-items: center;
             gap: 6px;
-            margin-top: 6px;
           }
-          .BatchRename__TokenChip {
-            cursor: pointer;
-            user-select: none;
-            margin: 0;
+          .BatchRename__HelpBtn {
+            flex: none;
+            color: ${style.textColorSecondary};
+          }
+          .BatchRename__HelpBtn:hover {
+            color: ${style.primaryColor};
           }
           .BatchRename__EnumRow {
             display: grid;
@@ -431,14 +454,79 @@ export const BatchRenameModal = ({
                     一键序号模板
                   </Button>
                 </div>
-                <Input
-                  allowClear
-                  placeholder={
-                    options.useRegex ? '输入正则表达式，如 ^page_(\\d+)' : '输入要查找的文本'
-                  }
-                  value={options.search}
-                  onChange={(e) => updateOption('search', e.target.value)}
-                />
+                <div className="BatchRename__InputRow">
+                  <Input
+                    allowClear
+                    placeholder={
+                      options.useRegex
+                        ? '输入正则表达式，如 (.*)'
+                        : '输入要查找的文本'
+                    }
+                    value={options.search}
+                    onChange={(e) => updateOption('search', e.target.value)}
+                  />
+                  <Popover
+                    trigger="click"
+                    placement="rightTop"
+                    open={searchHelpOpen}
+                    onOpenChange={setSearchHelpOpen}
+                    content={
+                      <div
+                        style={{
+                          width: 340,
+                          maxHeight: 320,
+                          overflowY: 'auto',
+                          paddingRight: 4,
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontWeight: 600,
+                            fontSize: 13,
+                            marginBottom: 8,
+                          }}
+                        >
+                          常用正则表达式语法（点击插入）
+                        </div>
+                        {SEARCH_REGEX_HELP_ITEMS.map((item) => (
+                          <div
+                            key={item.token}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 10,
+                              padding: '5px 0',
+                            }}
+                          >
+                            <Button
+                              size="small"
+                              style={{
+                                fontFamily: 'monospace',
+                                minWidth: 88,
+                                textAlign: 'left',
+                              }}
+                              onClick={() => insertSearchToken(item.token)}
+                            >
+                              {item.token}
+                            </Button>
+                            <span style={{ fontSize: 12 }}>
+                              {item.description}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    }
+                  >
+                    <Tooltip title="展开正则表达式示例">
+                      <Button
+                        type="text"
+                        size="small"
+                        className="BatchRename__HelpBtn"
+                        icon={<InfoCircleOutlined />}
+                      />
+                    </Tooltip>
+                  </Popover>
+                </div>
                 {regexError && (
                   <Alert
                     type="error"
@@ -476,39 +564,102 @@ export const BatchRenameModal = ({
               <div>
                 <div className="BatchRename__FieldLabel">
                   <span>替换为</span>
+                  {hasRandomPlaceholder(options.replace) && (
+                    <Button
+                      type="link"
+                      size="small"
+                      style={{ padding: 0, height: 'auto', fontSize: 12 }}
+                      onClick={() =>
+                        updateOption(
+                          'randomSeed',
+                          (options.randomSeed ?? 1) + 1,
+                        )
+                      }
+                    >
+                      重新随机
+                    </Button>
+                  )}
                 </div>
-                <Input
-                  allowClear
-                  placeholder="输入替换内容或点击下方变量"
-                  value={options.replace}
-                  onChange={(e) => updateOption('replace', e.target.value)}
-                />
-                <div className="BatchRename__TokenBar">
-                  <Tooltip title="按选中顺序自动编号">
-                    <Tag
-                      className="BatchRename__TokenChip"
-                      color="magenta"
-                      onClick={() => insertToken('${index}')}
-                    >
-                      + {'${index}'} 序号
-                    </Tag>
-                  </Tooltip>
-                  <Tooltip title="保留原文件名（不含扩展名）">
-                    <Tag
-                      className="BatchRename__TokenChip"
-                      onClick={() => insertToken('${name}')}
-                    >
-                      + {'${name}'} 原名
-                    </Tag>
-                  </Tooltip>
-                  <Tooltip title="原文件扩展名">
-                    <Tag
-                      className="BatchRename__TokenChip"
-                      onClick={() => insertToken('${ext}')}
-                    >
-                      + {'${ext}'} 扩展名
-                    </Tag>
-                  </Tooltip>
+                <div className="BatchRename__InputRow">
+                  <Input
+                    allowClear
+                    placeholder="输入替换内容，点右侧图标展开占位符"
+                    value={options.replace}
+                    onChange={(e) => updateOption('replace', e.target.value)}
+                  />
+                  <Popover
+                    trigger="click"
+                    placement="rightTop"
+                    open={replaceHelpOpen}
+                    onOpenChange={setReplaceHelpOpen}
+                    content={
+                      <div
+                        style={{
+                          width: 470,
+                          maxWidth: '72vw',
+                          maxHeight: 420,
+                          overflowY: 'auto',
+                          paddingRight: 6,
+                        }}
+                      >
+                        {REPLACE_PLACEHOLDER_GROUPS.map((group, gIdx) => (
+                          <div
+                            key={group.title}
+                            style={{ marginTop: gIdx === 0 ? 0 : 14 }}
+                          >
+                            <div
+                              style={{
+                                fontWeight: 600,
+                                fontSize: 13,
+                                marginBottom: 8,
+                              }}
+                            >
+                              {group.title}
+                            </div>
+                            {group.items.map((item) => (
+                              <div
+                                key={item.token}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: 10,
+                                  padding: '4px 0',
+                                }}
+                              >
+                                <Button
+                                  size="small"
+                                  style={{
+                                    fontFamily: 'monospace',
+                                    flex: 'none',
+                                  }}
+                                  onClick={() => insertToken(item.token)}
+                                >
+                                  {item.token}
+                                </Button>
+                                <span
+                                  style={{
+                                    fontSize: 12,
+                                    lineHeight: 1.4,
+                                  }}
+                                >
+                                  {item.description}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+                    }
+                  >
+                    <Tooltip title="展开占位符与示例">
+                      <Button
+                        type="text"
+                        size="small"
+                        className="BatchRename__HelpBtn"
+                        icon={<InfoCircleOutlined />}
+                      />
+                    </Tooltip>
+                  </Popover>
                 </div>
               </div>
 

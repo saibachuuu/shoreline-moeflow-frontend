@@ -6,9 +6,27 @@ import {
 
 describe('batchRename', () => {
   const sampleFiles = [
-    { id: '1', name: 'page_01.jpg', type: FILE_TYPE.IMAGE, parentId: null },
-    { id: '2', name: 'page_02.jpg', type: FILE_TYPE.IMAGE, parentId: null },
-    { id: '3', name: 'note.txt', type: FILE_TYPE.TEXT, parentId: null },
+    {
+      id: '1',
+      name: 'page_01.jpg',
+      type: FILE_TYPE.IMAGE,
+      parentId: null,
+      createTime: new Date(2026, 11, 5, 14, 7, 9, 45),
+    },
+    {
+      id: '2',
+      name: 'page_02.jpg',
+      type: FILE_TYPE.IMAGE,
+      parentId: null,
+      createTime: new Date(2026, 11, 5, 14, 7, 9, 45),
+    },
+    {
+      id: '3',
+      name: 'note.txt',
+      type: FILE_TYPE.TEXT,
+      parentId: null,
+      createTime: new Date(2026, 11, 5, 14, 7, 9, 45),
+    },
   ];
 
   it('replaces plain text in filename only while preserving extension', () => {
@@ -31,25 +49,54 @@ describe('batchRename', () => {
     expect(items[2].changed).toBe(false);
   });
 
-  it('supports regex capture groups and padded enumeration', () => {
+  it('supports regex capture groups and PowerToys advanced counter syntax', () => {
     const checked = new Set(['1', '2']);
     const { items, regexError } = computeBatchRenamePreviews(
       sampleFiles,
       checked,
       {
         ...DEFAULT_BATCH_RENAME_OPTIONS,
-        search: '^page_(\\d+)$',
-        replace: 'p_${index}_$1',
+        search: '(.*)',
+        replace: '$1_${padding=2,start=2}',
         useRegex: true,
-        enumerateStart: 10,
-        enumerateStep: 2,
-        enumeratePadding: 3,
+        matchAll: false,
       },
     );
 
     expect(regexError).toBeNull();
-    expect(items[0].newName).toBe('p_010_01.jpg');
-    expect(items[1].newName).toBe('p_012_02.jpg');
+    expect(items[0].newName).toBe('page_01_02.jpg');
+    expect(items[1].newName).toBe('page_02_03.jpg');
+  });
+
+  it('supports file creation date/time placeholders', () => {
+    const checked = new Set(['1']);
+    const { items } = computeBatchRenamePreviews(sampleFiles, checked, {
+      ...DEFAULT_BATCH_RENAME_OPTIONS,
+      search: '.*',
+      replace: '$YYYY$YY$Y_$MM-$M_$DD-$D_$HH-$H-$TT-$tt_$hh-$h_$mm-$m_$ss-$s_$fff-$ff-$f',
+      useRegex: true,
+      matchAll: false,
+    });
+
+    expect(items[0].newName).toBe(
+      '2026266_12-12_05-5_02-2-PM-pm_14-14_07-7_09-9_045-04-0.jpg',
+    );
+  });
+
+  it('supports random placeholders deterministically per seed', () => {
+    const checked = new Set(['1', '2']);
+    const { items } = computeBatchRenamePreviews(sampleFiles, checked, {
+      ...DEFAULT_BATCH_RENAME_OPTIONS,
+      search: '.*',
+      replace: '${rstringalnum=6}_${rstringalpha=4}_${rstringdigit=5}',
+      useRegex: true,
+      matchAll: false,
+      randomSeed: 42,
+    });
+
+    expect(items[0].newName).toMatch(/^[A-Za-z0-9]{6}_[A-Za-z]{4}_\d{5}\.jpg$/);
+    expect(items[1].newName).toMatch(/^[A-Za-z0-9]{6}_[A-Za-z]{4}_\d{5}\.jpg$/);
+    expect(items[0].newName).not.toBe(items[1].newName);
   });
 
   it('detects case-insensitive duplicate names and invalid extension changes', () => {
