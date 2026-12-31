@@ -68,6 +68,20 @@ describe('batchRename', () => {
     expect(items[1].newName).toBe('page_02_03.jpg');
   });
 
+  it('does not duplicate replacement when using .* with matchAll enabled', () => {
+    const checked = new Set(['1', '2']);
+    const { items } = computeBatchRenamePreviews(sampleFiles, checked, {
+      ...DEFAULT_BATCH_RENAME_OPTIONS,
+      search: '.*',
+      replace: '${start=10}',
+      useRegex: true,
+      matchAll: true,
+    });
+
+    expect(items[0].newName).toBe('10.jpg');
+    expect(items[1].newName).toBe('11.jpg');
+  });
+
   it('supports file creation date/time placeholders', () => {
     const checked = new Set(['1']);
     const { items } = computeBatchRenamePreviews(sampleFiles, checked, {

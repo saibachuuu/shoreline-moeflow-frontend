@@ -481,6 +481,62 @@ export function compileSearchRegex(
   }
 }
 
+function applyRegexReplacement(
+  segment: string,
+  regex: RegExp,
+  replacement: string,
+  useRegex: boolean,
+): string {
+  if (!regex.global) {
+    return useRegex
+      ? segment.replace(regex, replacement)
+      : segment.replace(regex, () => replacement);
+  }
+
+  // Clone regex so lastIndex never leaks across calls.
+  const re = new RegExp(regex.source, regex.flags);
+  let result = '';
+  let lastCopyIndex = 0;
+  let lastNonEmptyEnd = -1;
+  let match: RegExpExecArray | null;
+
+  while ((match = re.exec(segment)) !== null) {
+    const start = match.index;
+    const matchedText = match[0];
+
+    // Skip zero-width match immediately following a non-empty match (e.g. `.*` at end-of-string),
+    // preventing duplicate replacement like `IMG_003` -> `1010`.
+    if (matchedText.length === 0 && start === lastNonEmptyEnd) {
+      if (re.lastIndex >= segment.length) {
+        break;
+      }
+      re.lastIndex++;
+      continue;
+    }
+
+    result += segment.slice(lastCopyIndex, start);
+    if (useRegex) {
+      const singleRe = new RegExp(regex.source, regex.flags.replace('g', ''));
+      result += matchedText.replace(singleRe, replacement);
+    } else {
+      result += replacement;
+    }
+
+    lastCopyIndex = start + matchedText.length;
+    if (matchedText.length > 0) {
+      lastNonEmptyEnd = lastCopyIndex;
+    } else {
+      if (re.lastIndex >= segment.length) {
+        break;
+      }
+      re.lastIndex++;
+    }
+  }
+
+  result += segment.slice(lastCopyIndex);
+  return result;
+}
+
 export function computeBatchRenamePreviews<T extends BatchRenameFileLike>(
   files: T[],
   checkedIds: Set<string>,
@@ -535,9 +591,12 @@ export function computeBatchRenamePreviews<T extends BatchRenameFileLike>(
     const transformSegment = (segment: string): string => {
       let next = segment;
       if (regex) {
-        next = options.useRegex
-          ? next.replace(regex, expandedReplace)
-          : next.replace(regex, () => expandedReplace);
+        next = applyRegexReplacement(
+          next,
+          regex,
+          expandedReplace,
+          options.useRegex,
+        );
       }
       return applyTextFormat(next, options.textFormat);
     };
