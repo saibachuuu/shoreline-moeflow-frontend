@@ -466,6 +466,33 @@ export const FileList: FC<FileListProps> = ({
                     {formatMessage({ id: 'fileList.order.edit' })}
                   </Menu.Item>
                 )}
+                {project.canOrderFiles && (
+                  <Menu.Item
+                    key="file-replace"
+                    disabled={
+                      loading ||
+                      spinningIDs.length > 0 ||
+                      items.some((file) => file.uploadState === 'uploading')
+                    }
+                    onClick={() => setReplaceEditing(true)}
+                  >
+                    文件替换
+                  </Menu.Item>
+                )}
+                {can(project, PROJECT_PERMISSION.RENAME_FILE) && (
+                  <Menu.Item
+                    key="batch-rename"
+                    disabled={
+                      loading ||
+                      spinningIDs.length > 0 ||
+                      items.some((file) => file.uploadState === 'uploading')
+                    }
+                    onClick={() => setBatchRenameVisible(true)}
+                  >
+                    批量重命名
+                    {selectedFileIds.length > 0 && ` (${selectedFileIds.length})`}
+                  </Menu.Item>
+                )}
                 {can(project, PROJECT_PERMISSION.CHANGE) && (
                   <Menu.Item
                     key="thumbnails"
@@ -570,33 +597,6 @@ export const FileList: FC<FileListProps> = ({
             </ToolbarButton>
           </Dropdown>
         )}
-        {!readOnly &&
-          !orderEditing &&
-          !replaceEditing &&
-          project.canOrderFiles && (
-            <ToolbarButton
-              icon="exchange-alt"
-              actionKey="file-replace"
-              description="文件替换"
-              onClick={() => setReplaceEditing(true)}
-            >
-              文件替换
-            </ToolbarButton>
-          )}
-        {!readOnly &&
-          !orderEditing &&
-          !replaceEditing &&
-          can(project, PROJECT_PERMISSION.RENAME_FILE) && (
-            <ToolbarButton
-              icon="pencil-alt"
-              actionKey="batch-rename"
-              description="批量重命名"
-              onClick={() => setBatchRenameVisible(true)}
-            >
-              批量重命名
-              {selectedFileIds.length > 0 && ` (${selectedFileIds.length})`}
-            </ToolbarButton>
-          )}
         {!readOnly &&
           !orderEditing &&
           !replaceEditing &&
