@@ -2585,6 +2585,9 @@ project.action.staff:
 project.action.setting:
   zhCn: 项目信息
   en: project settings
+project.refreshEditTimeToTop:
+  zhCn: 刷新编辑时间以置顶
+  en: Refresh edit time to pin to top
 project.action.translation:
   zhCn: 翻译文本
   en: translation

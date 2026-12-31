@@ -31,6 +31,7 @@ export const ProjectEditForm: FC<ProjectEditFormProps> = ({ className, readOnly 
     (state: AppState) => state.project.currentProject,
   ) as Project;
   const [submitting, setSubmitting] = useState(false);
+  const [refreshingEditTime, setRefreshingEditTime] = useState(false);
   const [isAllowApply, setIsAllowApply] = useState(
     currentProject.allowApplyType !== GROUP_ALLOW_APPLY_TYPE.NONE,
   );
@@ -57,6 +58,22 @@ export const ProjectEditForm: FC<ProjectEditFormProps> = ({ className, readOnly 
         error.default(form);
       })
       .finally(() => setSubmitting(false));
+  };
+
+  const handleRefreshEditTime = () => {
+    setRefreshingEditTime(true);
+    api
+      .refreshProjectEditTime({ id: currentProject.id })
+      .then((result) => {
+        const data = toLowerCamelCase(result.data);
+        dispatch(editProject(data.project));
+        dispatch(setCurrentProject(data.project));
+        message.success(data.message);
+      })
+      .catch((error) => {
+        error.default();
+      })
+      .finally(() => setRefreshingEditTime(false));
   };
 
   /** 名单植入页序号：非零整数合法；空（未设置）合法；不校验是否超出实际页数。 */
@@ -195,11 +212,29 @@ export const ProjectEditForm: FC<ProjectEditFormProps> = ({ className, readOnly 
           <Input type="hidden" />
         </FormItem>
         {!readOnly && can(currentProject, PROJECT_PERMISSION.CHANGE) && (
-          <FormItem>
-            <Button type="primary" block htmlType="submit" loading={submitting}>
-              {formatMessage({ id: 'site.save' })}
-            </Button>
-          </FormItem>
+          <>
+            <FormItem>
+              <Button
+                block
+                onClick={handleRefreshEditTime}
+                loading={refreshingEditTime}
+                disabled={submitting}
+              >
+                {formatMessage({ id: 'project.refreshEditTimeToTop' })}
+              </Button>
+            </FormItem>
+            <FormItem>
+              <Button
+                type="primary"
+                block
+                htmlType="submit"
+                loading={submitting}
+                disabled={refreshingEditTime}
+              >
+                {formatMessage({ id: 'site.save' })}
+              </Button>
+            </FormItem>
+          </>
         )}
       </Form>
     </div>

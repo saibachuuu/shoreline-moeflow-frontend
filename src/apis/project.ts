@@ -335,6 +335,21 @@ const editProject = ({
   });
 };
 
+/** 刷新项目编辑时间以置顶 */
+const refreshProjectEditTime = ({
+  id,
+  configs,
+}: {
+  id: string;
+  configs?: AxiosRequestConfig;
+}) => {
+  return request({
+    method: 'POST',
+    url: `/v1/projects/${id}/refresh-edit-time`,
+    ...configs,
+  });
+};
+
 /** 完结项目 */
 const completeProject = ({
   id,
@@ -557,6 +572,7 @@ export default {
   getProject,
   createProject,
   editProject,
+  refreshProjectEditTime,
   completeProject,
   reopenProject,
   clearProject,

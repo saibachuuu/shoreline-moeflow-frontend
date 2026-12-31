@@ -851,6 +851,7 @@
   "project.syncedRecentChanges": "已同步刚发生的 {count} 项更改",
   "project.action.staff": "成员列表",
   "project.action.setting": "项目信息",
+  "project.refreshEditTimeToTop": "刷新编辑时间以置顶",
   "project.action.translation": "翻译文本",
   "project.editingSingleWithAction": "{name} 正编辑 {target}",
   "project.editingMultipleWithAction": "{names} 正编辑 {target}",
