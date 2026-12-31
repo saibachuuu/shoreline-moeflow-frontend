@@ -4,7 +4,7 @@
 [![Chinese README](https://img.shields.io/badge/README-Chinese-red)](README_zh.md)
 [![English README](https://img.shields.io/badge/README-English-blue)](README.md)
 
-**Due to API adjustments, please update the MoeFlow backend to Version 1.2.8 before continuing to use.**
+**Due to API adjustments, please update the MoeFlow backend to Version 1.2.9-rc1 before continuing to use.**
 
 ## Deployment
 
@@ -167,3 +167,11 @@ First open-source version of the MoeFlow frontend and backend.
 - **Drag-to-Card Batch File Replace**: Added a file replace workspace under the "More" menu. On desktop, the staging media area is hidden by default and docks at the bottom when opened (pushing the card grid up without covering cards). Dragging local images directly onto a page card uploads to staging and binds the replacement immediately while waiting for explicit commit.
 - **Project List Rounded Thumbnails & Toggle**: Widened the project card sidebar to dedicate the extra width to rounded project cover thumbnails, with a persisted toggle button to the left of the search filter button that switches back to the original compact width when disabled.
 - **Project Settings Pin-to-Top Control**: Editing project metadata under `/setting/` no longer bumps project `edit_time`; added a localized "Refresh edit time to pin to top" button above "Save" in project base settings.
+
+### Version 1.2.9-rc1
+
+- **Unified "Order & Replace" Editor**: Merged the standalone file order editor into the file replace workspace (renamed to "排序与替换" / Order & Replace under the "More" menu) and removed the old order editor. Internal card drags can only reorder pages (never replace each other), while external files dragged from the OS file manager or staged items from the bottom media dock trigger replacement.
+- **Shift Range Selection & Multi-Card Reorder**: Added Shift-click contiguous range selection (without Ctrl scattered selection), multi-card drag reordering, a pink vertical insertion line between cards as the drop target indicator, and removed distracting hover tooltips on card filenames.
+- **Team-Level Default Project Languages**: Added configurable default source and target languages in team settings so new project forms automatically pre-select the team's defaults.
+- **Storage Pool Usage Accuracy & Reconcile UI**: Updated the site-wide usage card to a 6-tile grid (total / original / cover / resampled / exports / projects), added per-source breakdowns with historical transferred-size cross-checks, surfaced unaccounted legacy project warnings, fixed missing `storagePool.usageCover` and `storagePool.usageResample` locales, and added a one-click "Reconcile usage" button to backfill sizes from completed transfer logs.
+- **UI & Dark Mode Polish**: Moved the project card editing-status bar to the bottom to prevent button shift and kept the default cursor on the card body; adapted admin site settings (`Descriptions` storage overview and partner search headings) for dark mode; unified `useTitle` with a stack and synchronous `<head>` title cache to prevent custom site title fighting and initial `MoeFlow` flash.
