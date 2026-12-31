@@ -4,6 +4,7 @@ import { RuntimeConfig } from '@/configs';
 
 export type ThemeMode = 'light' | 'dark';
 export const SHOW_BETA_BADGE_KEY = 'moeflow_show_beta_badge';
+export const CUSTOM_SITE_TITLE_KEY = 'moeflow_custom_site_title';
 
 export function getInitialShowBetaBadge(): boolean {
   try {
@@ -11,6 +12,14 @@ export function getInitialShowBetaBadge(): boolean {
     return saved === 'true';
   } catch {
     return false;
+  }
+}
+
+export function getInitialCustomSiteTitle(): string {
+  try {
+    return localStorage.getItem(CUSTOM_SITE_TITLE_KEY) || '';
+  } catch {
+    return '';
   }
 }
 
@@ -33,7 +42,7 @@ const initialState: SiteState = {
   relatedApplicationsCount: 0,
   newInvitationsCount: 0,
   runtimeConfig: null!,
-  customSiteTitle: '',
+  customSiteTitle: getInitialCustomSiteTitle(),
   themeMode: 'light',
   imageTranslatorAutoFocusInput: false,
   imageTranslatorImageDarkness: 0,
@@ -59,7 +68,17 @@ const slice = createSlice({
       state.runtimeConfig = action.payload;
     },
     setCustomSiteTitle(state, action: PayloadAction<string>) {
-      state.customSiteTitle = action.payload;
+      const next = (action.payload || '').trim();
+      state.customSiteTitle = next;
+      try {
+        if (next) {
+          localStorage.setItem(CUSTOM_SITE_TITLE_KEY, next);
+        } else {
+          localStorage.removeItem(CUSTOM_SITE_TITLE_KEY);
+        }
+      } catch {
+        // ignore storage errors
+      }
     },
     setThemeMode(state, action: PayloadAction<ThemeMode>) {
       state.themeMode = action.payload;
