@@ -9,6 +9,16 @@
     <link rel="apple-touch-icon" href="/static/logo192.png" />
     <link rel="manifest" href="/static/manifest.json" />
     <title>MoeFlow</title>
+    <script>
+      (function () {
+        try {
+          var savedTitle = localStorage.getItem('moeflow_custom_site_title');
+          if (savedTitle) {
+            document.title = savedTitle;
+          }
+        } catch (e) {}
+      })();
+    </script>
     <style>
       :root {
         --image-darkness: 0;

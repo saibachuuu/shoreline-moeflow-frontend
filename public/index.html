@@ -9,6 +9,16 @@
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/static/logo192.png" />
     <link rel="manifest" href="%PUBLIC_URL%/static/manifest.json" />
     <title>MoeFlow</title>
+    <script>
+      (function () {
+        try {
+          var savedTitle = localStorage.getItem('moeflow_custom_site_title');
+          if (savedTitle) {
+            document.title = savedTitle;
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>

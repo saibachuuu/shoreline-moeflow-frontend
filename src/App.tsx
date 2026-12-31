@@ -52,7 +52,7 @@ const App: React.FC = () => {
           setCustomSiteTitle(toLowerCamelCase(res.data).customSiteTitle),
         ),
       )
-      .catch(() => dispatch(setCustomSiteTitle('')));
+      .catch(() => {});
   }, [dispatch]);
 
   useEffect(() => {
