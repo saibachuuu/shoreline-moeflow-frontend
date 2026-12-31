@@ -289,34 +289,32 @@ const App: React.FC = () => {
             background-color: #1f1f24 !important;
             border-color: #383840 !important;
           }
-          /* 图片顺序编辑暗黑模式 */
-          [data-theme='dark'] .FileOrderEditor {
+          /* 排序与替换暗黑模式 */
+          [data-theme='dark'] .FileReplaceEditor {
             color: rgba(255, 255, 255, 0.85);
           }
-          [data-theme='dark'] .FileOrderEditor__Card {
+          [data-theme='dark'] .FileReplace__Card {
             background-color: #1f1f24 !important;
             border-color: #383840 !important;
             color: rgba(255, 255, 255, 0.85);
           }
-          [data-theme='dark'] .FileOrderEditor__Card:hover {
+          [data-theme='dark'] .FileReplace__Card:hover {
             border-color: #4f4f5a !important;
           }
-          [data-theme='dark'] .FileOrderEditor__Card[data-drop='true'] {
+          [data-theme='dark'] .FileReplace__Card--reorder-over {
             border-color: var(--primary-color) !important;
             box-shadow: 0 0 0 2px rgba(255, 101, 124, 0.25) !important;
             background-color: rgba(255, 101, 124, 0.12) !important;
           }
-          [data-theme='dark'] .FileOrderEditor__Image {
+          [data-theme='dark'] .FileReplace__ThumbBox {
             background-color: rgba(255, 255, 255, 0.04);
           }
-          [data-theme='dark'] .FileOrderEditor__Name {
+          [data-theme='dark'] .FileReplace__FileName,
+          [data-theme='dark'] .FileReplace__Title {
             color: rgba(255, 255, 255, 0.85);
           }
-          [data-theme='dark'] .FileOrderEditor__PositionLabel {
+          [data-theme='dark'] .FileReplace__PositionLabel {
             color: rgba(255, 255, 255, 0.45);
-          }
-          [data-theme='dark'] .FileOrderEditor__Title {
-            color: rgba(255, 255, 255, 0.85);
           }
           [data-theme='dark'] .ant-input-affix-wrapper,
           [data-theme='dark'] .ant-input-group-addon {
@@ -530,7 +528,7 @@ const App: React.FC = () => {
           .FileItem__Image,
           .ProjectPreview__PreviewImage,
           .ProjectPreview__PreviewListImage,
-          .FileOrderEditor__Image {
+          .FileReplace__Thumb {
             filter: brightness(calc(1 - var(--image-darkness, 0)));
           }
           [data-theme='dark'] .ant-table {

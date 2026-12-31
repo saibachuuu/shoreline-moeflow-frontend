@@ -22,7 +22,6 @@ import {
 } from '@/components/shared/ResponsiveToolbar';
 import { OutputList } from './OutputList';
 import { FileItem } from './FileItem';
-import { FileOrderEditor } from './FileOrderEditor';
 import { FileReplaceEditor } from './FileReplaceEditor';
 import { BatchRenameModal } from './BatchRenameModal';
 import { LabelSnapshotActions, SnapshotAction } from './LabelSnapshotActions';
@@ -73,7 +72,6 @@ export const FileList: FC<FileListProps> = ({
   const history = useHistory(); // 路由
   const dispatch = useDispatch();
   const [loading, setLoading] = useState(true);
-  const [orderEditing, setOrderEditing] = useState(false);
   const [replaceEditing, setReplaceEditing] = useState(false);
   const [batchRenameVisible, setBatchRenameVisible] = useState(false);
   const [listReloadKey, setListReloadKey] = useState(0);
@@ -351,8 +349,8 @@ export const FileList: FC<FileListProps> = ({
       />
       {!readOnly && (
         <FilePond
-          allowDrop={!orderEditing}
-          allowPaste={!orderEditing}
+          allowDrop={!replaceEditing}
+          allowPaste={!replaceEditing}
           name="file"
           className="FileList__FilePond"
           ref={(ref) => (filePondRef.current = ref)}
@@ -439,33 +437,20 @@ export const FileList: FC<FileListProps> = ({
           iconProps={{
             style: { height: '16px', width: '16px' },
           }}
-          disabled={orderEditing || replaceEditing}
+          disabled={replaceEditing}
           onClick={onChangeTargetClick}
         >
           {formatMessage({ id: 'project.changeTarget' }) +
             ' - ' +
             target?.language.i18nName}
         </ToolbarButton>
-        {!readOnly && !orderEditing && !replaceEditing && (
+        {!readOnly && !replaceEditing && (
           <Dropdown
             visible={moreVisible}
             onVisibleChange={setMoreVisible}
             trigger={[]}
             overlay={
               <Menu onClick={() => setMoreVisible(false)}>
-                {project.canOrderFiles && (
-                  <Menu.Item
-                    key="order"
-                    disabled={
-                      loading ||
-                      spinningIDs.length > 0 ||
-                      items.some((file) => file.uploadState === 'uploading')
-                    }
-                    onClick={() => setOrderEditing(true)}
-                  >
-                    {formatMessage({ id: 'fileList.order.edit' })}
-                  </Menu.Item>
-                )}
                 {project.canOrderFiles && (
                   <Menu.Item
                     key="file-replace"
@@ -476,7 +461,7 @@ export const FileList: FC<FileListProps> = ({
                     }
                     onClick={() => setReplaceEditing(true)}
                   >
-                    文件替换
+                    排序与替换
                   </Menu.Item>
                 )}
                 {can(project, PROJECT_PERMISSION.RENAME_FILE) && (
@@ -598,7 +583,6 @@ export const FileList: FC<FileListProps> = ({
           </Dropdown>
         )}
         {!readOnly &&
-          !orderEditing &&
           !replaceEditing &&
           can(project, PROJECT_PERMISSION.OUTPUT_TRA) && (
             <ToolbarButton
@@ -612,7 +596,6 @@ export const FileList: FC<FileListProps> = ({
             </ToolbarButton>
           )}
         {!readOnly &&
-          !orderEditing &&
           !replaceEditing &&
           can(project, PROJECT_PERMISSION.ADD_FILE) && (
             <ToolbarButton
@@ -637,16 +620,6 @@ export const FileList: FC<FileListProps> = ({
           onCapabilities={setLabelCapabilities}
         />
       )}
-      {orderEditing && (
-        <FileOrderEditor
-          key={project.id}
-          projectID={project.id}
-          onClose={(saved) => {
-            setOrderEditing(false);
-            if (saved) dispatch(setFilesState({ selectedFileIds: [] }));
-          }}
-        />
-      )}
       {replaceEditing && (
         <FileReplaceEditor
           key={`replace-${project.id}`}
@@ -660,7 +633,7 @@ export const FileList: FC<FileListProps> = ({
           }}
         />
       )}
-      {!orderEditing && !replaceEditing && selectedFileIds.length > 0 && (
+      {!replaceEditing && selectedFileIds.length > 0 && (
         <div className="FileList__SubHeader">
           <AntdButton
             type="link"
@@ -721,7 +694,7 @@ export const FileList: FC<FileListProps> = ({
           )}
         </div>
       )}
-      {!orderEditing && !replaceEditing && (
+      {!replaceEditing && (
         <List
           key={`${project.id}-${listReloadKey}`}
           id={project.id}
@@ -762,7 +735,7 @@ export const FileList: FC<FileListProps> = ({
                   }}
                   selectVisible={
                     !readOnly &&
-                    !orderEditing &&
+                    !replaceEditing &&
                     (can(project, PROJECT_PERMISSION.OUTPUT_TRA) ||
                       can(project, PROJECT_PERMISSION.RENAME_FILE))
                   }
@@ -786,7 +759,7 @@ export const FileList: FC<FileListProps> = ({
                   }}
                   deleteButtonVisible={
                     !readOnly &&
-                    !orderEditing &&
+                    !replaceEditing &&
                     can(project, PROJECT_PERMISSION.DELETE_FILE) &&
                     (file.uploadState === undefined ||
                       file.uploadState === 'success')

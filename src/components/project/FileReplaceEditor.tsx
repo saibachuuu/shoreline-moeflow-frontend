@@ -5,6 +5,7 @@ import {
   Button,
   Empty,
   Modal,
+  Select,
   Spin,
   Tag,
   Tooltip,
@@ -18,6 +19,7 @@ import { api, resultTypes } from '@/apis';
 import { File } from '@/interfaces';
 import style from '@/style';
 import { toLowerCamelCase } from '@/utils';
+import { moveFile, sortFilesByIds } from '@/utils/fileOrder';
 
 interface Props {
   projectID: string;
@@ -36,6 +38,10 @@ interface SlotReplacement {
   staged: StagedItem;
 }
 
+type DragDropMode = 'reorder' | 'replace';
+
+const ORDER_DRAG_MIME = 'application/x-moeflow-order-file';
+const STAGED_DRAG_MIME = 'application/x-moeflow-staged';
 const IMAGE_EXT_REGEX = /\.(jpg|jpeg|png|bmp|gif|webp)$/i;
 const collator = new Intl.Collator(undefined, {
   numeric: true,
@@ -48,6 +54,10 @@ function isImageFile(file: globalThis.File): boolean {
   );
 }
 
+function hasTransferType(dataTransfer: DataTransfer, type: string): boolean {
+  return Array.from(dataTransfer.types || []).includes(type);
+}
+
 export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
   const batchId = useMemo(
     () => `replace-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -55,6 +65,10 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
   );
 
   const [files, setFiles] = useState<File[]>([]);
+  const [initialIds, setInitialIds] = useState<string[]>([]);
+  const [defaultIds, setDefaultIds] = useState<string[]>([]);
+  const [initialHasManualOrder, setInitialHasManualOrder] = useState(false);
+  const [resetToDefault, setResetToDefault] = useState(false);
   const [version, setVersion] = useState('');
   const [loading, setLoading] = useState(true);
   const [committing, setCommitting] = useState(false);
@@ -70,19 +84,39 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
     new Set(),
   );
   const [stagingUploadingCount, setStagingUploadingCount] = useState(0);
-  const [dragOverFileId, setDragOverFileId] = useState<string | null>(null);
+  const [dragOverState, setDragOverState] = useState<{
+    fileId: string;
+    mode: DragDropMode;
+  } | null>(null);
   const [dragOverStaging, setDragOverStaging] = useState(false);
 
+  const draggedFileIdRef = useRef<string | null>(null);
+  const draggedStagedIdRef = useRef<string | null>(null);
   const createdObjectUrls = useRef<string[]>([]);
   const hasStagedAny = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pickingTargetIndexRef = useRef<number>(0);
 
-  const changedCount =
-    Object.keys(replacements).length + deletedIds.size;
+  const fileCount = files.length;
+  const positionOptions = useMemo(
+    () =>
+      Array.from({ length: fileCount }, (_, index) => ({
+        value: index,
+        label: String(index + 1),
+      })),
+    [fileCount],
+  );
+
+  const orderChanged =
+    files.some((file, index) => file.id !== initialIds[index]) ||
+    (resetToDefault && initialHasManualOrder);
+  const replaceCount = Object.keys(replacements).length;
+  const deleteCount = deletedIds.size;
+  const replaceOrDeleteCount = replaceCount + deleteCount;
+  const hasChangesToCommit = orderChanged || replaceOrDeleteCount > 0;
   const uploadingAny =
     uploadingFileIds.size > 0 || stagingUploadingCount > 0;
-  const dirty = changedCount > 0 || stagingItems.length > 0;
+  const dirty = hasChangesToCommit || stagingItems.length > 0;
 
   useEffect(() => {
     let active = true;
@@ -95,9 +129,16 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
         if (!active) return;
         const snapshot = toLowerCamelCase(data) as {
           files: File[];
+          defaultFileIds: string[];
           version: string;
         };
         setFiles(snapshot.files);
+        setInitialIds(snapshot.files.map((file) => file.id));
+        setDefaultIds(snapshot.defaultFileIds || []);
+        setInitialHasManualOrder(
+          snapshot.files.some((file) => file.manualOrder != null),
+        );
+        setResetToDefault(false);
         setVersion(snapshot.version);
       })
       .catch((error) => {
@@ -137,6 +178,59 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
     const url = URL.createObjectURL(rawFile);
     createdObjectUrls.current.push(url);
     return url;
+  };
+
+  const getDropMode = (dataTransfer: DataTransfer): DragDropMode | null => {
+    if (
+      draggedFileIdRef.current ||
+      hasTransferType(dataTransfer, ORDER_DRAG_MIME)
+    ) {
+      return 'reorder';
+    }
+    if (
+      draggedStagedIdRef.current ||
+      hasTransferType(dataTransfer, STAGED_DRAG_MIME)
+    ) {
+      return 'replace';
+    }
+    if (hasTransferType(dataTransfer, 'Files')) {
+      return 'replace';
+    }
+    return null;
+  };
+
+  const isExternalFileDrag = (dataTransfer: DataTransfer): boolean =>
+    !draggedFileIdRef.current &&
+    !draggedStagedIdRef.current &&
+    !hasTransferType(dataTransfer, ORDER_DRAG_MIME) &&
+    !hasTransferType(dataTransfer, STAGED_DRAG_MIME) &&
+    hasTransferType(dataTransfer, 'Files');
+
+  const moveTo = (id: string, position: number) => {
+    const from = files.findIndex((file) => file.id === id);
+    if (
+      committing ||
+      from < 0 ||
+      from === position ||
+      position < 0 ||
+      position >= files.length
+    ) {
+      return;
+    }
+    setResetToDefault(false);
+    setFiles((current) =>
+      moveFile(
+        current,
+        current.findIndex((file) => file.id === id),
+        position,
+      ),
+    );
+  };
+
+  const autoSort = () => {
+    if (committing || files.length === 0) return;
+    setFiles((current) => sortFilesByIds(current, defaultIds));
+    setResetToDefault(true);
   };
 
   const uploadAndBindAtIndex = async (
@@ -326,8 +420,8 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
       return;
     }
     Modal.confirm({
-      title: '放弃未提交的替换？',
-      content: '已上传的暂存文件将被清理，不会影响现有项目文件。',
+      title: '放弃未保存的排序与替换修改？',
+      content: '未提交的排序调整将被还原，已上传的暂存文件也会被清理，不会影响现有项目文件。',
       okText: '放弃',
       cancelText: '继续编辑',
       onOk: () => onClose(false),
@@ -335,9 +429,23 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
   };
 
   const handleCommit = async () => {
-    if (committing || uploadingAny || changedCount === 0 || !version) return;
+    if (committing || uploadingAny || !hasChangesToCommit || !version) return;
     setCommitting(true);
     try {
+      // 仅改顺序（含自动排序恢复默认）时走轻量排序接口，避免产生多余的替换快照
+      if (replaceOrDeleteCount === 0) {
+        const res = await api.file.saveFileOrder(
+          projectID,
+          files.map((file) => file.id),
+          version,
+          resetToDefault,
+        );
+        message.success(res.data.message || '排序已保存');
+        onClose(true);
+        return;
+      }
+
+      // 含替换或删除时，按当前卡片顺序一次性原子提交顺序 + 替换 + 删除
       const slots = files.map((file) => {
         const rep = replacements[file.id];
         if (rep) {
@@ -367,7 +475,7 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
       );
       hasStagedAny.current = false;
       message.success(
-        res.data.message || `替换已应用（替换 ${res.data.replaced} 页）`,
+        res.data.message || `已保存（替换 ${res.data.replaced} 页）`,
       );
       onClose(true);
     } catch (error: any) {
@@ -377,8 +485,15 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
     }
   };
 
+  const summaryParts = [`共 ${files.length} 页`];
+  if (orderChanged) summaryParts.push('已调序');
+  if (replaceCount > 0) summaryParts.push(`替换 ${replaceCount} 页`);
+  if (deleteCount > 0) summaryParts.push(`删除 ${deleteCount} 页`);
+
   return (
-    <div
+    <section
+      aria-label="排序与替换"
+      className="FileReplaceEditor"
       css={css`
         flex: 1 1 0;
         min-height: 0;
@@ -386,6 +501,7 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
         display: flex;
         flex-direction: column;
         overflow: hidden;
+        color: ${style.textColor};
         .FileReplace__Top {
           flex: none;
           display: flex;
@@ -439,8 +555,13 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
           border: 2px solid ${style.borderColorBase};
           border-radius: 8px;
           overflow: hidden;
+          cursor: grab;
           background: ${style.backgroundColorLight};
-          transition: border-color 0.15s ease, box-shadow 0.15s ease;
+          transition: border-color 0.15s ease, box-shadow 0.15s ease,
+            background-color 0.15s ease;
+        }
+        .FileReplace__Card:hover {
+          border-color: ${style.primaryColorLighter};
         }
         .FileReplace__Card--replaced {
           border-color: ${style.primaryColor};
@@ -450,7 +571,12 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
           border-color: ${style.errorColor};
           opacity: 0.65;
         }
-        .FileReplace__Card--dragover {
+        .FileReplace__Card--reorder-over {
+          border-color: ${style.primaryColor};
+          box-shadow: 0 0 0 2px rgba(255, 101, 124, 0.25);
+          background-color: rgba(255, 101, 124, 0.06);
+        }
+        .FileReplace__Card--replace-over {
           border-style: dashed;
           border-color: ${style.primaryColor};
           box-shadow: 0 0 0 3px rgba(255, 101, 124, 0.22);
@@ -468,6 +594,8 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
           max-width: 100%;
           max-height: 100%;
           object-fit: contain;
+          user-select: none;
+          filter: brightness(calc(1 - var(--image-darkness, 0)));
         }
         .FileReplace__DropOverlay {
           position: absolute;
@@ -516,6 +644,18 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
+        }
+        .FileReplace__PositionLabel {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 12px;
+          color: ${style.textColorSecondary};
+          user-select: none;
+        }
+        .FileReplace__PositionLabel .ant-select {
+          flex: 1;
+          min-width: 0;
         }
         .FileReplace__CardFooter {
           display: flex;
@@ -614,12 +754,13 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
           object-fit: contain;
           border-radius: 4px;
           background: rgba(0, 0, 0, 0.04);
+          user-select: none;
         }
       `}
     >
       <Prompt
         when={dirty && !committing}
-        message="有未提交的文件替换改动，确定要离开吗？"
+        message="有未保存的排序或文件替换改动，确定要离开吗？"
       />
 
       <input
@@ -640,14 +781,19 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
       <div className="FileReplace__Top">
         <div className="FileReplace__Toolbar">
           <div className="FileReplace__TitleGroup">
-            <span className="FileReplace__Title">批量文件替换</span>
-            <Tag color={changedCount > 0 ? 'magenta' : 'default'}>
-              共 {files.length} 页 · 已替换 {Object.keys(replacements).length} 页
-              {deletedIds.size > 0 ? ` · 删除 ${deletedIds.size} 页` : ''}
+            <span className="FileReplace__Title">排序与替换</span>
+            <Tag color={hasChangesToCommit ? 'magenta' : 'default'}>
+              {summaryParts.join(' · ')}
             </Tag>
           </div>
 
           <div className="FileReplace__Actions">
+            <Button
+              disabled={loading || committing || !version || files.length === 0}
+              onClick={autoSort}
+            >
+              自动排序
+            </Button>
             <Badge count={stagingItems.length} size="small">
               <Button onClick={() => setStagingOpen((open) => !open)}>
                 {stagingOpen ? '收起临时媒体区' : '临时媒体区'}
@@ -659,10 +805,10 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
             <Button
               type="primary"
               loading={committing}
-              disabled={loading || uploadingAny || changedCount === 0}
+              disabled={loading || uploadingAny || !hasChangesToCommit}
               onClick={handleCommit}
             >
-              提交替换 ({changedCount})
+              保存修改
             </Button>
           </div>
         </div>
@@ -670,7 +816,11 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
         <Alert
           type="info"
           showIcon
-          message="直接从电脑文件夹拖入图片到任意页面卡片上方，松开即可自动上传并替换该页（提交前不会覆盖线上文件）；如需先暂存多图再分配，可点击右上角从下方展开「临时媒体区」。"
+          message={
+            resetToDefault
+              ? '已按默认文件名顺序排列。点击「保存修改」后生效（仅调整顺序时将清空手动顺序恢复默认）；继续拖拽卡片或修改序号会改为自定义顺序。'
+              : '拖拽卡片或选择卡片上的「顺序」下拉框可调整页面顺序；从电脑文件夹拖入图片到卡片上方（或从下方「临时媒体区」拖入）可上传并替换该页。所有修改在点击「保存修改」前不会影响线上文件。'
+          }
         />
       </div>
 
@@ -680,152 +830,227 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
             <Empty description="当前项目暂无图片文件" />
           ) : (
             <div className="FileReplace__Grid">
-            {files.map((file, index) => {
-              const replacement = replacements[file.id];
-              const isDeleted = deletedIds.has(file.id);
-              const isUploading = uploadingFileIds.has(file.id);
-              const isDragOver = dragOverFileId === file.id;
-              const previewSrc =
-                replacement?.staged.previewUrl ||
-                file.coverUrl ||
-                file.url;
+              {files.map((file, index) => {
+                const replacement = replacements[file.id];
+                const isDeleted = deletedIds.has(file.id);
+                const isUploading = uploadingFileIds.has(file.id);
+                const isReorderOver =
+                  dragOverState?.fileId === file.id &&
+                  dragOverState.mode === 'reorder';
+                const isReplaceOver =
+                  dragOverState?.fileId === file.id &&
+                  dragOverState.mode === 'replace';
+                const existingThumb =
+                  file.coverUrl && file.coverUrl !== 'generating'
+                    ? file.coverUrl
+                    : file.url;
+                const previewSrc =
+                  replacement?.staged.previewUrl || existingThumb;
 
-              return (
-                <div
-                  key={file.id}
-                  className={[
-                    'FileReplace__Card',
-                    replacement ? 'FileReplace__Card--replaced' : '',
-                    isDeleted ? 'FileReplace__Card--deleted' : '',
-                    isDragOver ? 'FileReplace__Card--dragover' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = 'copy';
-                    if (dragOverFileId !== file.id) {
-                      setDragOverFileId(file.id);
-                    }
-                  }}
-                  onDragLeave={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-                      setDragOverFileId((prev) =>
-                        prev === file.id ? null : prev,
-                      );
-                    }
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setDragOverFileId(null);
-                    const stagedId = e.dataTransfer.getData(
-                      'application/x-moeflow-staged',
-                    );
-                    if (stagedId) {
-                      bindStagedToFile(stagedId, file.id);
-                      return;
-                    }
-                    const droppedFiles = e.dataTransfer.files
-                      ? Array.from(e.dataTransfer.files)
-                      : [];
-                    if (droppedFiles.length > 0) {
-                      uploadAndBindAtIndex(droppedFiles, index);
-                    }
-                  }}
-                >
-                  <Spin spinning={isUploading} tip="上传并替换中...">
-                    <div className="FileReplace__ThumbBox">
-                      <Tag className="FileReplace__CardBadge">
-                        #{index + 1}
-                      </Tag>
+                return (
+                  <article
+                    key={file.id}
+                    draggable={!committing && !isUploading}
+                    data-drop={isReorderOver ? 'reorder' : isReplaceOver ? 'replace' : undefined}
+                    className={[
+                      'FileReplace__Card',
+                      replacement ? 'FileReplace__Card--replaced' : '',
+                      isDeleted ? 'FileReplace__Card--deleted' : '',
+                      isReorderOver ? 'FileReplace__Card--reorder-over' : '',
+                      isReplaceOver ? 'FileReplace__Card--replace-over' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    onDragStart={(e) => {
+                      if (committing || isUploading) {
+                        e.preventDefault();
+                        return;
+                      }
+                      draggedFileIdRef.current = file.id;
+                      draggedStagedIdRef.current = null;
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData(ORDER_DRAG_MIME, file.id);
+                    }}
+                    onDragOver={(e) => {
+                      if (committing) return;
+                      const mode = getDropMode(e.dataTransfer);
+                      if (!mode) return;
+                      e.preventDefault();
+                      if (mode === 'reorder') {
+                        e.dataTransfer.dropEffect = 'move';
+                        if (draggedFileIdRef.current === file.id) {
+                          if (dragOverState !== null) setDragOverState(null);
+                          return;
+                        }
+                      } else {
+                        e.dataTransfer.dropEffect = 'copy';
+                      }
+                      if (
+                        dragOverState?.fileId !== file.id ||
+                        dragOverState?.mode !== mode
+                      ) {
+                        setDragOverState({ fileId: file.id, mode });
+                      }
+                    }}
+                    onDragLeave={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                        setDragOverState((prev) =>
+                          prev?.fileId === file.id ? null : prev,
+                        );
+                      }
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const mode = getDropMode(e.dataTransfer);
+                      setDragOverState(null);
+
+                      if (mode === 'reorder') {
+                        const sourceId =
+                          draggedFileIdRef.current ||
+                          e.dataTransfer.getData(ORDER_DRAG_MIME);
+                        draggedFileIdRef.current = null;
+                        if (sourceId && sourceId !== file.id) {
+                          moveTo(sourceId, index);
+                        }
+                        return;
+                      }
+
+                      if (mode === 'replace') {
+                        const stagedId =
+                          draggedStagedIdRef.current ||
+                          e.dataTransfer.getData(STAGED_DRAG_MIME);
+                        draggedStagedIdRef.current = null;
+                        if (stagedId) {
+                          bindStagedToFile(stagedId, file.id);
+                          return;
+                        }
+                        const droppedFiles = e.dataTransfer.files
+                          ? Array.from(e.dataTransfer.files)
+                          : [];
+                        if (droppedFiles.length > 0) {
+                          uploadAndBindAtIndex(droppedFiles, index);
+                        }
+                      }
+                    }}
+                    onDragEnd={() => {
+                      draggedFileIdRef.current = null;
+                      setDragOverState(null);
+                    }}
+                  >
+                    <Spin spinning={isUploading} tip="上传并替换中...">
+                      <div className="FileReplace__ThumbBox">
+                        <Tag className="FileReplace__CardBadge">
+                          #{index + 1}
+                        </Tag>
+                        {replacement && (
+                          <Tag
+                            color="magenta"
+                            className="FileReplace__CardStatusTag"
+                          >
+                            已替换 · 待保存
+                          </Tag>
+                        )}
+                        {isDeleted && (
+                          <Tag
+                            color="red"
+                            className="FileReplace__CardStatusTag"
+                          >
+                            将删除
+                          </Tag>
+                        )}
+                        {previewSrc ? (
+                          <img
+                            className="FileReplace__Thumb"
+                            src={previewSrc}
+                            alt={file.name}
+                            draggable={false}
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span
+                            style={{
+                              color: style.textColorSecondary,
+                              fontSize: 12,
+                            }}
+                          >
+                            拖入图片替换
+                          </span>
+                        )}
+                        {isReplaceOver && (
+                          <div className="FileReplace__DropOverlay">
+                            {draggedStagedIdRef.current
+                              ? `松开即可替换 #${index + 1}`
+                              : `松开即可上传并替换 #${index + 1}`}
+                          </div>
+                        )}
+                      </div>
+                    </Spin>
+
+                    <div className="FileReplace__CardBody">
+                      <Tooltip title={file.name}>
+                        <div className="FileReplace__FileName">{file.name}</div>
+                      </Tooltip>
                       {replacement && (
-                        <Tag
-                          color="magenta"
-                          className="FileReplace__CardStatusTag"
-                        >
-                          已替换 · 待提交
-                        </Tag>
+                        <Tooltip title={`新图：${replacement.staged.name}`}>
+                          <div className="FileReplace__StagedName">
+                            → {replacement.staged.name}
+                          </div>
+                        </Tooltip>
                       )}
-                      {isDeleted && (
-                        <Tag
-                          color="red"
-                          className="FileReplace__CardStatusTag"
-                        >
-                          将删除
-                        </Tag>
-                      )}
-                      {previewSrc ? (
-                        <img
-                          className="FileReplace__Thumb"
-                          src={previewSrc}
-                          alt={file.name}
+                      <label
+                        className="FileReplace__PositionLabel"
+                        onDragStart={(e) => e.stopPropagation()}
+                      >
+                        <span>顺序</span>
+                        <Select
+                          size="small"
+                          aria-label={`顺序 ${file.name}`}
+                          style={{ width: '100%' }}
+                          disabled={committing || isUploading}
+                          value={index}
+                          options={positionOptions}
+                          showSearch
+                          optionFilterProp="label"
+                          onChange={(position) => moveTo(file.id, position)}
                         />
-                      ) : (
-                        <span
-                          style={{
-                            color: style.textColorSecondary,
-                            fontSize: 12,
+                      </label>
+                      <div className="FileReplace__CardFooter">
+                        <Button
+                          size="small"
+                          disabled={isUploading || committing}
+                          onClick={() => {
+                            pickingTargetIndexRef.current = index;
+                            fileInputRef.current?.click();
                           }}
                         >
-                          拖入图片替换
-                        </span>
-                      )}
-                      {isDragOver && (
-                        <div className="FileReplace__DropOverlay">
-                          松开即可上传并替换 #{index + 1}
-                        </div>
-                      )}
-                    </div>
-                  </Spin>
-
-                  <div className="FileReplace__CardBody">
-                    <Tooltip title={file.name}>
-                      <div className="FileReplace__FileName">{file.name}</div>
-                    </Tooltip>
-                    {replacement && (
-                      <Tooltip title={`新图：${replacement.staged.name}`}>
-                        <div className="FileReplace__StagedName">
-                          → {replacement.staged.name}
-                        </div>
-                      </Tooltip>
-                    )}
-                    <div className="FileReplace__CardFooter">
-                      <Button
-                        size="small"
-                        disabled={isUploading || committing}
-                        onClick={() => {
-                          pickingTargetIndexRef.current = index;
-                          fileInputRef.current?.click();
-                        }}
-                      >
-                        选图替换
-                      </Button>
-                      <div style={{ display: 'flex', gap: 4 }}>
-                        {replacement && (
+                          选图替换
+                        </Button>
+                        <div style={{ display: 'flex', gap: 4 }}>
+                          {replacement && (
+                            <Button
+                              size="small"
+                              type="link"
+                              style={{ padding: '0 4px' }}
+                              onClick={() => undoReplacement(file.id, false)}
+                            >
+                              撤销
+                            </Button>
+                          )}
                           <Button
                             size="small"
                             type="link"
+                            danger={!isDeleted}
                             style={{ padding: '0 4px' }}
-                            onClick={() => undoReplacement(file.id, false)}
+                            onClick={() => toggleDelete(file.id)}
                           >
-                            撤销
+                            {isDeleted ? '恢复' : '删除'}
                           </Button>
-                        )}
-                        <Button
-                          size="small"
-                          type="link"
-                          danger={!isDeleted}
-                          style={{ padding: '0 4px' }}
-                          onClick={() => toggleDelete(file.id)}
-                        >
-                          {isDeleted ? '恢复' : '删除'}
-                        </Button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </div>
-              );
-            })}
+                  </article>
+                );
+              })}
             </div>
           )}
         </Spin>
@@ -862,13 +1087,16 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
               dragOverStaging ? 'FileReplace__StagingDrop--active' : ''
             }`}
             onDragOver={(e) => {
+              if (!isExternalFileDrag(e.dataTransfer)) return;
               e.preventDefault();
+              e.dataTransfer.dropEffect = 'copy';
               setDragOverStaging(true);
             }}
             onDragLeave={() => setDragOverStaging(false)}
             onDrop={(e) => {
               e.preventDefault();
               setDragOverStaging(false);
+              if (!isExternalFileDrag(e.dataTransfer)) return;
               const dropped = e.dataTransfer.files
                 ? Array.from(e.dataTransfer.files)
                 : [];
@@ -895,7 +1123,10 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
             <div style={{ fontSize: 11 }}>支持批量拖入</div>
           </div>
 
-          <Spin spinning={stagingUploadingCount > 0} wrapperClassName="FileReplace__StagingStrip">
+          <Spin
+            spinning={stagingUploadingCount > 0}
+            wrapperClassName="FileReplace__StagingStrip"
+          >
             <div className="FileReplace__StagingStrip">
               {stagingItems.length === 0 ? (
                 <div
@@ -917,16 +1148,21 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
                     className="FileReplace__StagingCard"
                     draggable
                     onDragStart={(e) => {
-                      e.dataTransfer.setData(
-                        'application/x-moeflow-staged',
-                        item.stagedId,
-                      );
+                      draggedStagedIdRef.current = item.stagedId;
+                      draggedFileIdRef.current = null;
+                      e.dataTransfer.effectAllowed = 'copy';
+                      e.dataTransfer.setData(STAGED_DRAG_MIME, item.stagedId);
+                    }}
+                    onDragEnd={() => {
+                      draggedStagedIdRef.current = null;
+                      setDragOverState(null);
                     }}
                   >
                     <img
                       className="FileReplace__StagingThumb"
                       src={item.previewUrl}
                       alt={item.name}
+                      draggable={false}
                     />
                     <Tooltip title={item.name}>
                       <div
@@ -975,6 +1211,6 @@ export const FileReplaceEditor = ({ projectID, onClose }: Props) => {
           </Spin>
         </div>
       </div>
-    </div>
+    </section>
   );
 };
