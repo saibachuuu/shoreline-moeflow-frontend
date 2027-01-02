@@ -65,6 +65,9 @@ export const ImageSourceViewerProofreader: FC<
   const translationTextAreaRef = useRef<TextAreaRef>(null);
   const proofreadTextAreaRef = useRef<TextAreaRef>(null);
   const tipTextAreaRef = useRef<TextAreaRef>(null);
+  const prevTranslationContentRef = useRef<string>('');
+  const prevProofreadContentRef = useRef<string>('');
+  const prevTipContentRef = useRef<string>('');
   const [activeInput, setActiveInput] = useState<'translation' | 'proofread'>(
     'proofread',
   );
@@ -167,6 +170,65 @@ export const ImageSourceViewerProofreader: FC<
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusedSourceID, focusedSourceNoiseScrollIntoView]);
+
+  // 修复 Chromium/Blink 在 <textarea> 删除首行换行符（如第二行行首按退格键）时
+  // 局部重排丢失首行 text-indent、导致文字与左上角头像/图标重叠的渲染 bug。
+  const forceTextIndentReflow = (el: HTMLTextAreaElement | null | undefined) => {
+    if (!el) return;
+    const previousInlineIndent = el.style.textIndent;
+    el.style.textIndent = '0px';
+    void el.offsetHeight;
+    el.style.textIndent = previousInlineIndent;
+  };
+
+  const startsWithNewline = (text: string) =>
+    text.startsWith('\n') || text.startsWith('\r');
+
+  const currentProofreadContent = focusedTranslation?.proofreadContent || '';
+  const currentTranslationContent = focusedTranslation?.content || '';
+  const currentTipContent = tipDraft?.content || '';
+
+  useLayoutEffect(() => {
+    const prev = prevProofreadContentRef.current;
+    prevProofreadContentRef.current = currentProofreadContent;
+    if (
+      currentProofreadContent.length > 0 &&
+      !startsWithNewline(currentProofreadContent) &&
+      startsWithNewline(prev)
+    ) {
+      forceTextIndentReflow(
+        proofreadTextAreaRef.current?.resizableTextArea?.textArea,
+      );
+    }
+  }, [currentProofreadContent]);
+
+  useLayoutEffect(() => {
+    const prev = prevTranslationContentRef.current;
+    prevTranslationContentRef.current = currentTranslationContent;
+    if (
+      currentTranslationContent.length > 0 &&
+      !startsWithNewline(currentTranslationContent) &&
+      startsWithNewline(prev)
+    ) {
+      forceTextIndentReflow(
+        translationTextAreaRef.current?.resizableTextArea?.textArea,
+      );
+    }
+  }, [currentTranslationContent]);
+
+  useLayoutEffect(() => {
+    const prev = prevTipContentRef.current;
+    prevTipContentRef.current = currentTipContent;
+    if (
+      currentTipContent.length > 0 &&
+      !startsWithNewline(currentTipContent) &&
+      startsWithNewline(prev)
+    ) {
+      forceTextIndentReflow(
+        tipTextAreaRef.current?.resizableTextArea?.textArea,
+      );
+    }
+  }, [currentTipContent]);
 
   const handleTranslationContentChange = (
     e: React.ChangeEvent<HTMLTextAreaElement>,

@@ -46,6 +46,9 @@ const SourceWithoutRef: React.ForwardRefRenderFunction<
   const autoFocusInput = useSelector(
     (state: AppState) => state.site.imageTranslatorAutoFocusInput,
   );
+  const showLabelCreator = useSelector(
+    (state: AppState) => state.site.imageTranslatorShowLabelCreator,
+  );
   const translations = getSortedTranslations(source);
   const hasSelectedTranslation =
     translations.findIndex((translation) => translation.selected) > -1;
@@ -452,10 +455,12 @@ const SourceWithoutRef: React.ForwardRefRenderFunction<
         )}
         {/* 没有任何可见译文时，批注仍要显示 */}
         {visibleTranslations.length === 0 && tipsNode}
-        <LabelCreator
-          className="ImageSourceViewerProofreaderSource__LabelCreator"
-          source={source}
-        />
+        {showLabelCreator && (
+          <LabelCreator
+            className="ImageSourceViewerProofreaderSource__LabelCreator"
+            source={source}
+          />
+        )}
       </div>
     </div>
   );

@@ -15,6 +15,7 @@ import { setCurrentProjectSaga } from '@/store/project/slice';
 import {
   setImageTranslatorAutoFocusInput,
   setImageTranslatorImageDarkness,
+  setImageTranslatorShowLabelCreator,
   setThemeMode,
 } from '@/store/site/slice';
 import {
@@ -54,6 +55,9 @@ const ImageTranslator: FC = () => {
   const themeMode = useSelector((state: AppState) => state.site.themeMode);
   const autoFocusInput = useSelector(
     (state: AppState) => state.site.imageTranslatorAutoFocusInput,
+  );
+  const showLabelCreator = useSelector(
+    (state: AppState) => state.site.imageTranslatorShowLabelCreator,
   );
   const isMobile = platform === 'mobile';
   const [file, setFile] = useState<GetFileReturn>();
@@ -356,6 +360,26 @@ const ImageTranslator: FC = () => {
               imageTranslatorSettingsStorage.save({
                 autoFocusInput: checked,
                 imageDarkness,
+              });
+            }}
+          />
+        </div>
+        <div
+          css={css`
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            color: ${style.textColor};
+          `}
+        >
+          <span>{formatMessage({ id: 'imageTranslator.showLabelCreator' })}</span>
+          <Switch
+            checked={showLabelCreator}
+            onChange={(checked) => {
+              dispatch(setImageTranslatorShowLabelCreator(checked));
+              imageTranslatorSettingsStorage.save({
+                showLabelCreator: checked,
               });
             }}
           />

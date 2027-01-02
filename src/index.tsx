@@ -18,6 +18,7 @@ import {
   setThemeMode,
   setImageTranslatorAutoFocusInput,
   setImageTranslatorImageDarkness,
+  setImageTranslatorShowLabelCreator,
   ThemeMode,
 } from './store/site/slice';
 import { setUserToken } from './store/user/slice';
@@ -69,6 +70,11 @@ store.dispatch(
 store.dispatch(
   setImageTranslatorImageDarkness(
     imageTranslatorSettingsStorage.load().imageDarkness,
+  ),
+);
+store.dispatch(
+  setImageTranslatorShowLabelCreator(
+    imageTranslatorSettingsStorage.load().showLabelCreator,
   ),
 );
 document.documentElement.setAttribute('data-theme', initialTheme);

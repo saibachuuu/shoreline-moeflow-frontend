@@ -50,6 +50,9 @@ export const Source: FC<SourceProps> = ({
   const currentProject = useSelector(
     (state: AppState) => state.project.currentProject,
   );
+  const showLabelCreator = useSelector(
+    (state: AppState) => state.site.imageTranslatorShowLabelCreator,
+  );
 
   const statusLine = checkTranslationState(source);
 
@@ -271,7 +274,9 @@ export const Source: FC<SourceProps> = ({
                 : formatMessage({ id: 'imageTranslator.positionOut' })}
             </div>
           )}
-          <LabelCreator className="Source__LabelCreator" source={source} />
+          {showLabelCreator && (
+            <LabelCreator className="Source__LabelCreator" source={source} />
+          )}
         </div>
       </div>
     </div>

@@ -4,7 +4,7 @@
 [![Chinese README](https://img.shields.io/badge/README-Chinese-red)](README_zh.md)
 [![English README](https://img.shields.io/badge/README-English-blue)](README.md)
 
-**Due to API adjustments, please update the MoeFlow backend to Version 1.2.9-rc1 before continuing to use.**
+**Due to API adjustments, please update the MoeFlow backend to Version 1.2.9-rc2 before continuing to use.**
 
 ## Deployment
 
@@ -175,3 +175,8 @@ First open-source version of the MoeFlow frontend and backend.
 - **Team-Level Default Project Languages**: Added configurable default source and target languages in team settings so new project forms automatically pre-select the team's defaults.
 - **Storage Pool Usage Accuracy & Reconcile UI**: Updated the site-wide usage card to a 6-tile grid (total / original / cover / resampled / exports / projects), added per-source breakdowns with historical transferred-size cross-checks, surfaced unaccounted legacy project warnings, fixed missing `storagePool.usageCover` and `storagePool.usageResample` locales, and added a one-click "Reconcile usage" button to backfill sizes from completed transfer logs.
 - **UI & Dark Mode Polish**: Moved the project card editing-status bar to the bottom to prevent button shift and kept the default cursor on the card body; adapted admin site settings (`Descriptions` storage overview and partner search headings) for dark mode; unified `useTitle` with a stack and synchronous `<head>` title cache to prevent custom site title fighting and initial `MoeFlow` flash.
+
+### Version 1.2.9-rc2
+
+- **Label Creator Visibility Toggle**: Hid label creator attribution by default in the image translator overview and proofread lists, with a persisted "Show label creator" switch in Translator Settings.
+- **Fix Proofread Box Backspace Indent Overlap**: Fixed a Chromium/Blink `<textarea>` layout bug where deleting a leading newline via Backspace dropped first-line `text-indent`, causing text and caret to overlap the top-left icon/avatar.

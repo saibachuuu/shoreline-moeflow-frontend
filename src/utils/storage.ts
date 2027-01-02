@@ -93,6 +93,7 @@ export const llmConfStorage = {
 export interface ImageTranslatorSettings {
   autoFocusInput: boolean;
   imageDarkness: number;
+  showLabelCreator: boolean;
 }
 
 export const imageTranslatorSettingsStorage = {
@@ -107,6 +108,7 @@ export const imageTranslatorSettingsStorage = {
         Number.isFinite(settings.imageDarkness)
           ? Math.min(99, Math.max(0, settings.imageDarkness))
           : 0,
+      showLabelCreator: settings.showLabelCreator === true,
     };
   },
   save(settings: Partial<ImageTranslatorSettings>): void {

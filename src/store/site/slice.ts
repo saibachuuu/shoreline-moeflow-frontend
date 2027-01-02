@@ -33,6 +33,7 @@ export interface SiteState {
   themeMode: ThemeMode;
   imageTranslatorAutoFocusInput: boolean;
   imageTranslatorImageDarkness: number;
+  imageTranslatorShowLabelCreator: boolean;
   showBetaBadge: boolean;
 }
 
@@ -46,6 +47,7 @@ const initialState: SiteState = {
   themeMode: 'light',
   imageTranslatorAutoFocusInput: false,
   imageTranslatorImageDarkness: 0,
+  imageTranslatorShowLabelCreator: false,
   showBetaBadge: getInitialShowBetaBadge(),
 };
 const slice = createSlice({
@@ -92,6 +94,9 @@ const slice = createSlice({
         ? Math.min(99, Math.max(0, val))
         : 0;
     },
+    setImageTranslatorShowLabelCreator(state, action: PayloadAction<boolean>) {
+      state.imageTranslatorShowLabelCreator = action.payload;
+    },
     setShowBetaBadge(state, action: PayloadAction<boolean>) {
       state.showBetaBadge = action.payload;
     },
@@ -108,6 +113,7 @@ export const {
   setThemeMode,
   setImageTranslatorAutoFocusInput,
   setImageTranslatorImageDarkness,
+  setImageTranslatorShowLabelCreator,
   setShowBetaBadge,
 } = slice.actions;
 export default slice.reducer;

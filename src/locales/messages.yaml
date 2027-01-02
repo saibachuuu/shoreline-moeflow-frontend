@@ -1252,6 +1252,9 @@ imageTranslator.imageDarkness:
 imageTranslator.autoFocusInput:
   zhCn: 切换标签时自动激活输入框
   en: Focus input when switching labels
+imageTranslator.showLabelCreator:
+  zhCn: 显示打标人
+  en: Show label creator
 hotKeyRecorder.tip:
   zhCn: 请按下按键
   en: Press the button
